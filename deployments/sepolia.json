@@ -1,0 +1,27 @@
+{
+  "chainId": 11155111,
+  "network": "Ethereum Sepolia",
+  "factory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8",
+  "governedAccount": "0x77186c3B66D2F328A081719756EB55b0329C19CC",
+  "owner": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+  "broadcaster": "0x0ead2F8981578bdA591D88633dDD32727aF82554",
+  "recovery": "0x33AF0430ab119CB19c8056151187924c66c84E5B",
+  "timeLockPeriodSeconds": 86400,
+  "officialFactoryCloneVerified": true,
+  "mint": {
+    "transactionHash": "0x1bb6ad39cfbe8a89bf5faedbebf9ac07eca27dcd20788b6a439bc9352c481225",
+    "blockNumber": 12276688,
+    "status": "success",
+    "gasUsed": "76960870",
+    "networkFeeETH": "0.00015866914822682",
+    "explorerUrl": "https://sepolia.etherscan.io/tx/0x1bb6ad39cfbe8a89bf5faedbebf9ac07eca27dcd20788b6a439bc9352c481225"
+  },
+  "demoToken": null,
+  "invoicePayments": null,
+  "guardConfiguration": null,
+  "roleConfiguration": null,
+  "permittedPayment": null,
+  "rejectedPayment": null,
+  "ensIdentity": null,
+  "note": "Account mint, factory lineage, owner, broadcaster, recovery and timelock verified by read-only Sepolia RPC calls. Payment mandate, funding and action evidence are still pending. No local test is represented as a public-chain payment."
+}
