@@ -1,0 +1,67 @@
+import {createPublicClient,createWalletClient,custom,http,isAddress,parseUnits,decodeEventLog,type Address,type EIP1193Provider,type Hex,type Abi} from 'viem';
+import {sepolia} from 'viem/chains';
+import {normalize} from 'viem/ens';
+import {getOfficialAddress} from '@bloxchain/sdk';
+import {inspectAccount,SEPOLIA_CATALOG,type BloxContext} from './bloxchain';
+import mandate from '../contracts/InvoicePayments.json';
+import token from '../contracts/DemoUSD.json';
+declare global {interface Window {ethereum?:EIP1193Provider & {on?:(event:string,handler:(value:unknown)=>void)=>void;removeListener?:(event:string,handler:(value:unknown)=>void)=>void}}}
+export type LiveConfig={account:string;mandate:string;token:string;broadcaster:string;recovery:string;reviewer:string};
+export const emptyConfig:LiveConfig={account:'',mandate:'',token:'',broadcaster:'',recovery:'',reviewer:''};
+export const ensureAddress=(value:string,label:string):Address=>{if(!isAddress(value))throw new Error(`Enter a valid ${label} address.`);return value};
+export async function connectWallet(){
+ if(!window.ethereum)throw new Error('Install an Ethereum wallet extension, then open this app in that browser.');
+ const wallet=createWalletClient({chain:sepolia,transport:custom(window.ethereum)});
+ const [address]=await wallet.requestAddresses();if(!address)throw new Error('No wallet account selected.');
+ return address;
+}
+export async function switchSepolia(){if(!window.ethereum)throw new Error('Connect an Ethereum wallet first.');await window.ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0xaa36a7'}]})}
+export async function session(){
+ if(!window.ethereum)throw new Error('Connect an Ethereum wallet first.');
+ const wallet=createWalletClient({chain:sepolia,transport:custom(window.ethereum)});
+ if(await wallet.getChainId()!==sepolia.id)throw new Error('Switch your wallet to Sepolia testnet before continuing.');
+ const [address]=await wallet.getAddresses();if(!address)throw new Error('Connect your wallet first.');
+ const client=createPublicClient({chain:sepolia,transport:custom(window.ethereum)});
+ return {client,wallet,address};
+}
+export async function context(config:LiveConfig):Promise<BloxContext>{
+ const {client,wallet}=await session();const account=ensureAddress(config.account,'governed account');
+ const {owner,broadcaster}=await inspectAccount(client,wallet,sepolia,account);
+ return {client,wallet,chain:sepolia,account,owner,broadcaster,guardDefinitions:getOfficialAddress(SEPOLIA_CATALOG,'GuardControllerDefinitions'),roleDefinitions:getOfficialAddress(SEPOLIA_CATALOG,'RuntimeRBACDefinitions')};
+}
+export async function deployToken(){const s=await session();const hash=await s.wallet.deployContract({account:s.address,chain:sepolia,abi:token.abi,bytecode:token.bytecode as Hex});const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success'||!receipt.contractAddress)throw new Error('Test token deployment failed.');return {address:receipt.contractAddress,hash}}
+export async function deployMandate(config:LiveConfig){
+ const s=await session();const account=ensureAddress(config.account,'governed account'),reviewer=ensureAddress(config.reviewer,'reviewer'),asset=ensureAddress(config.token,'test token');
+ await inspectAccount(s.client,s.wallet,sepolia,account);
+ const hash=await s.wallet.deployContract({account:s.address,chain:sepolia,abi:mandate.abi,bytecode:mandate.bytecode as Hex,args:[account,reviewer,asset,250_000_000n,1_500_000_000n,2_500_000_000n]});
+ const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success'||!receipt.contractAddress)throw new Error('Mandate deployment failed.');return {address:receipt.contractAddress,hash};
+}
+export async function writeMandate(config:LiveConfig,functionName:string,args:unknown[]){
+ const s=await session();const address=ensureAddress(config.mandate,'mandate contract');
+ const simulated=await s.client.simulateContract({address,abi:mandate.abi as Abi,functionName,args,account:s.address});
+ const hash=await s.wallet.writeContract(simulated.request);const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success')throw new Error('Transaction reverted.');return receipt;
+}
+export async function fundMandate(config:LiveConfig){const s=await session();const address=ensureAddress(config.token,'test token');const request=await s.client.simulateContract({account:s.address,address,abi:token.abi as Abi,functionName:'transfer',args:[ensureAddress(config.mandate,'mandate contract'),parseUnits('10000',6)]});const hash=await s.wallet.writeContract(request.request);const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success')throw new Error('Funding transaction reverted.');return receipt}
+export async function mandateState(config:LiveConfig){
+ const s=await session(),address=ensureAddress(config.mandate,'mandate contract');
+ const read=async(fn:string,args:unknown[]=[])=>s.client.readContract({address,abi:mandate.abi as Abi,functionName:fn,args});
+ const [governed,reviewer,asset,auto,per,daily,paused,spent]=await Promise.all([read('governedAccount'),read('reviewer'),read('token'),read('autonomousLimit'),read('perPaymentLimit'),read('dailyLimit'),read('paused'),read('dailySpent',[(await s.client.getBlock()).timestamp/86400n])]);
+ if(String(governed).toLowerCase()!==config.account.toLowerCase()||String(asset).toLowerCase()!==config.token.toLowerCase())throw new Error('Mandate is linked to a different account or token.');
+ const balance=await s.client.readContract({address:ensureAddress(config.token,'test token'),abi:token.abi as Abi,functionName:'balanceOf',args:[address]});
+ return {governed,reviewer,asset,auto:Number(auto)/1e6,per:Number(per)/1e6,daily:Number(daily)/1e6,paused:Boolean(paused),spent:Number(spent)/1e6,balance:Number(balance)/1e6};
+}
+export async function verifyInvoice(config:LiveConfig,id:Hex,vendor:Address,amount:bigint){
+ const s=await session(),address=ensureAddress(config.mandate,'mandate contract');
+ const read=(functionName:string,args:unknown[])=>s.client.readContract({address,abi:mandate.abi as Abi,functionName,args});
+ const [allowed,paid,commitment]=await Promise.all([read('approvedVendors',[vendor]),read('paidInvoices',[id]),read('invoiceCommitment',[id,vendor,amount])]);
+ const approved=await read('approvals',[commitment]);return {allowed:Boolean(allowed),paid:Boolean(paid),approved:Boolean(approved)};
+}
+export async function resolveIdentity(name:string,rpcUrl:string){
+ if(!/^https:\/\//.test(rpcUrl))throw new Error('Use an HTTPS Sepolia RPC endpoint.');
+ const client=createPublicClient({chain:sepolia,transport:http(rpcUrl,{timeout:15000,retryCount:1})});
+ const normalized=normalize(name);
+ const [address,description,url]=await Promise.all([client.getEnsAddress({name:normalized}),client.getEnsText({name:normalized,key:'description'}),client.getEnsText({name:normalized,key:'url'})]);
+ if(!address)throw new Error('This name has no Ethereum payment address on Sepolia.');
+ return {name:normalized,address,description,url};
+}
+export function hasInvoicePaid(receipt:{logs:readonly unknown[]},contract:Address,id:Hex){return receipt.logs.some(log=>{try{const l=log as {address:string;data:Hex;topics:[Hex,...Hex[]]};if(l.address.toLowerCase()!==contract.toLowerCase())return false;const e=decodeEventLog({abi:mandate.abi,data:l.data,topics:l.topics});return e.eventName==='InvoicePaid'&&(e.args as unknown as {invoiceId:string}).invoiceId===id}catch{return false}})}

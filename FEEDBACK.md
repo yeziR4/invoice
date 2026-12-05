@@ -1,0 +1,26 @@
+# Builder feedback — InvoiceGuard
+
+## Bloxchain SDK 2.0.2 / contracts 2.0.0
+
+- Positive: published artifacts, SDK role/guard encoders, official address catalog, and inner transaction outcome helpers enable integration without altering core contracts.
+- Critical documentation distinction: target allowlists do not restrict recipients encoded in calldata. InvoiceGuard therefore adds its own invoice mandate with approved vendors and budgets.
+- Important execution distinction: request-and-approve meta-transactions bypass the direct timelock. The app documents this and adds exact independent invoice review for larger payments.
+- A successful outer receipt is insufficient. We require a COMPLETED inner record plus InvoicePaid event, and test actual token balance movement locally.
+- Practical friction: artifact bytecode requires an Osaka-compatible EVM; common older local nodes do not support transient storage. The tests use a published Anvil binary rather than patching protocol sources.
+- Frontend build warning: an SDK ABI JSON is imported both with and without JSON attributes. Vite builds successfully but reports the inconsistent attributes.
+- TypeScript JSON inference broadens catalog fields; the loaded package JSON needs an explicit official-address type boundary before passing to the SDK.
+
+The Bloxchain Builder Feedback Form has **not** been submitted. Submit https://forms.gle/DKkTisEkeEeh7nay7 after the repository is public and note completion in the hackathon submission.
+
+## ENSv2
+
+- Use a supported viem version and Sepolia's canonical Universal Resolver rather than hardcoding implementation addresses.
+- Useful practical distinction: resolving an identity does not authorize an invoice destination. The reviewer must pin and approve the resulting recipient address.
+- Live Sepolia name registration/resolution evidence is pending. No developer-experience feedback from a live registration is claimed yet.
+
+## Uniswap
+
+- Implemented a server-side Trading API quote adapter; provider credentials stay outside the frontend.
+- Quote requests are read-only Ethereum mainnet WETH→USDC; no swap execution or connection to Sepolia token funding exists yet.
+- No live API key was configured, so no claims are made about tested Uniswap quotes or successful routing.
+- The Uniswap Developer Feedback Form has **not** been submitted. Complete https://developers.uniswap.org/hackathon-feedback with a public repository and this file when the integration is verified.
