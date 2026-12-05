@@ -1,6 +1,6 @@
 # Public Sepolia completion checklist
 
-Status: BasicAccount mint complete on Ethereum Sepolia; remaining steps pending. Verified account: `0x77186c3B66D2F328A081719756EB55b0329C19CC`. Mint transaction, actual fee, roles, timelock and factory lineage are recorded in `deployments/sepolia.json`. Local integration tests do not establish a public-chain payment.
+Status: BasicAccount, DemoUSD and InvoicePayments deployments plus 10,000 igUSD funding are complete on Ethereum Sepolia; permission configuration, payment evidence and ENS identity remain pending. Verified account: `0x77186c3B66D2F328A081719756EB55b0329C19CC`. Mint transaction, actual fee, roles, timelock and factory lineage are recorded in `deployments/sepolia.json`. Local integration tests do not establish a public-chain payment.
 
 1. Open the hosted app in a browser with an Ethereum wallet. Use test ETH only. Connect owner and switch to Sepolia.
 2. Select distinct owner, broadcaster, and recovery wallets. Set the reviewer to a wallet independent of owner and broadcaster; reviewer may equal recovery. Each sender needs faucet test ETH. Never import the local test mnemonic.

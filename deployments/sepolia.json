@@ -16,12 +16,38 @@
     "networkFeeETH": "0.00015866914822682",
     "explorerUrl": "https://sepolia.etherscan.io/tx/0x1bb6ad39cfbe8a89bf5faedbebf9ac07eca27dcd20788b6a439bc9352c481225"
   },
-  "demoToken": null,
-  "invoicePayments": null,
+  "demoToken": "0xAB3C0b201708cEE38Ba6Af000797D2168633AA82",
+  "invoicePayments": "0xA6BfD157bF922f1fB6a0be2746ACCbE5C5A9f1f7",
   "guardConfiguration": null,
   "roleConfiguration": null,
   "permittedPayment": null,
   "rejectedPayment": null,
   "ensIdentity": null,
-  "note": "Account mint, factory lineage, owner, broadcaster, recovery and timelock verified by read-only Sepolia RPC calls. Payment mandate, funding and action evidence are still pending. No local test is represented as a public-chain payment."
+  "note": "Official account mint, factory lineage, roles and timelock verified. Test token and InvoicePayments deployed on Ethereum Sepolia; mandate holds 10,000 igUSD. Guard/role configuration, allowed/rejected payments and ENS identity are still pending.",
+  "tokenDeployment": {
+    "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
+    "blockNumber": 12276735,
+    "status": "success"
+  },
+  "mandateDeployment": {
+    "transactionHash": "0xfe7b7096f4439b41c808db1a2d55f4ae81b39f98da10e42fb02bcdcbdd61cf9e",
+    "blockNumber": 12276740,
+    "status": "success"
+  },
+  "mandateConfiguration": {
+    "governedAccount": "0x77186c3B66D2F328A081719756EB55b0329C19CC",
+    "reviewer": "0x33AF0430ab119CB19c8056151187924c66c84E5B",
+    "token": "0xAB3C0b201708cEE38Ba6Af000797D2168633AA82",
+    "autonomousLimitIGUSD": "250",
+    "perPaymentLimitIGUSD": "1500",
+    "dailyLimitIGUSD": "2500",
+    "paused": false
+  },
+  "funding": {
+    "transactionHash": "0x20adad3ad4f58b0fd547634e8741a8de2135e226b3d0ccf6b65a68dcb77f712f",
+    "blockNumber": 12276744,
+    "status": "success",
+    "amountIGUSD": "10000",
+    "balanceVerifiedAtBlock": 12276749
+  }
 }
