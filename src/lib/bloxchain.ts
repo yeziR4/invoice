@@ -1,0 +1,98 @@
+import { BasicFactory, SecureOwnable, GuardController, RuntimeRBAC, MetaTransactionSigner,
+  EngineBlox, TxAction, GuardConfigActionType, RoleConfigActionType,
+  GUARD_CONTROLLER_FUNCTION_SELECTORS as GC, GUARD_CONTROLLER_OPERATION_TYPES as GO,
+  RUNTIME_RBAC_FUNCTION_SELECTORS as RC, RUNTIME_RBAC_OPERATION_TYPES as RO,
+  guardConfigBatchExecutionParams, roleConfigBatchExecutionParams,
+  encodeRegisterFunction, encodeAddTargetToWhitelist, encodeAddFunctionToRole,
+  encodeRemoveFunctionFromRole, resolveHandlerForSelectors, resolveOfficialNetwork,
+  assertNetworkIsOfficial, getOfficialBasicMint, basicFactorySendGasLimit, assertOwnedAccount,
+  assertInnerSuccess, readInnerOutcomes,
+} from '@bloxchain/sdk';
+import official from '@bloxchain/contracts/official-deployed-addresses.json';
+import {encodeFunctionData, toFunctionSelector, keccak256, toBytes, type Address, type Hex, type Chain, type PublicClient, type WalletClient} from 'viem';
+import mandate from '../contracts/InvoicePayments.json';
+
+export const PAY_SIGNATURE='payInvoice(bytes32,address,uint256)';
+export const PAY_SELECTOR=toFunctionSelector(PAY_SIGNATURE);
+export const PAY_OPERATION=keccak256(toBytes('INVOICEGUARD_PAYMENT'));
+const catalog=official as unknown as Parameters<typeof resolveOfficialNetwork>[0];
+export const SEPOLIA_CATALOG=resolveOfficialNetwork(catalog,11155111);
+assertNetworkIsOfficial(SEPOLIA_CATALOG);
+export const officialMint=getOfficialBasicMint(SEPOLIA_CATALOG);
+export type SignedOperation={kind:'guard'|'roles'|'payment';signed:Awaited<ReturnType<MetaTransactionSigner['signMetaTransactionWithWallet']>>;account:Address;target:Address;chainId:number};
+export type BloxContext={client:PublicClient;wallet:WalletClient;chain:Chain;account:Address;owner:Address;broadcaster:Address;guardDefinitions:Address;roleDefinitions:Address};
+export async function mintGovernedAccount(client:PublicClient,wallet:WalletClient,chain:Chain,owner:Address,broadcaster:Address,recovery:Address){
+  if(new Set([owner,broadcaster,recovery].map(a=>a.toLowerCase())).size!==3) throw new Error('Use three distinct owner, broadcaster, and recovery wallets.');
+  const network=resolveOfficialNetwork(catalog,chain.id); assertNetworkIsOfficial(network);
+  const factory=new BasicFactory(client,wallet,getOfficialBasicMint(network).factory,chain,basicFactorySendGasLimit(network));
+  const tx=await factory.cloneBlox({initialOwner:owner,broadcaster,recovery,timeLockPeriodSec:86400n},{from:owner});
+  const receipt=await tx.wait();
+  if(receipt.status!=='success')throw new Error('Governed account deployment reverted.');
+  const account=factory.cloneAddressFromReceipt(receipt); if(!account)throw new Error('Factory did not emit a clone address.');
+  await assertOwnedAccount(client,account,owner);
+  return {account,hash:tx.hash};
+}
+export async function inspectAccount(client:PublicClient,wallet:WalletClient,chain:Chain,account:Address){
+  const ownable=new SecureOwnable(client,wallet,account,chain);
+  const [owner,broadcasters,timeLock]=await Promise.all([ownable.owner(),ownable.getBroadcasters(),ownable.getTimeLockPeriodSec()]);
+  const broadcaster=broadcasters[0]; if(!broadcaster)throw new Error('No broadcaster found on this account.');
+  await assertOwnedAccount(client,account,owner);
+  // Factory lineage is checked on official networks; custom local networks are tests only.
+  if(chain.id===11155111){const factory=new BasicFactory(client,wallet,officialMint.factory,chain);if(!await factory.isClone(account))throw new Error('This address was not minted by the current official BasicFactory.');}
+  return {owner,broadcaster,timeLock};
+}
+async function sign(ctx:BloxContext,kind:SignedOperation['kind'],handler:Hex,selector:Hex,operation:Hex,params:Hex,target:Address,gasLimit:bigint){
+  const [signer]=await ctx.wallet.getAddresses();
+  if(signer.toLowerCase()!==ctx.owner.toLowerCase())throw new Error('Connect the governed account owner to sign this operation.');
+  const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
+  const meta=await guard.createMetaTxParams(ctx.account,handler,TxAction.SIGN_META_REQUEST_AND_APPROVE,3600n,0n,signer);
+  const unsigned=await guard.generateUnsignedMetaTransactionForNew(signer,target,0n,gasLimit,operation,selector,params,meta);
+  const signed=await new MetaTransactionSigner(ctx.client,ctx.wallet,ctx.account,ctx.chain).signMetaTransactionWithWallet(unsigned);
+  return {kind,signed,account:ctx.account,target,chainId:ctx.chain.id} satisfies SignedOperation;
+}
+export async function signGuardConfiguration(ctx:BloxContext,target:Address){
+  const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
+  const actions=[];
+  try {await guard.getFunctionSchema(PAY_SELECTOR);}catch {
+    actions.push({actionType:GuardConfigActionType.REGISTER_FUNCTION,data:encodeRegisterFunction(ctx.client,ctx.guardDefinitions,PAY_SIGNATURE,'INVOICEGUARD_PAYMENT',[TxAction.SIGN_META_REQUEST_AND_APPROVE,TxAction.EXECUTE_META_REQUEST_AND_APPROVE])});
+  }
+  let targets:Address[]=[];try{targets=await guard.getFunctionWhitelistTargets(PAY_SELECTOR)}catch{/* schema may not exist yet */}
+  if(!targets.some(a=>a.toLowerCase()===target.toLowerCase()))actions.push({actionType:GuardConfigActionType.ADD_TARGET_TO_WHITELIST,data:encodeAddTargetToWhitelist(ctx.client,ctx.guardDefinitions,PAY_SELECTOR,target)});
+  if(!actions.length)return null;
+  return sign(ctx,'guard',GC.GUARD_CONFIG_BATCH_META_SELECTOR,GC.GUARD_CONFIG_BATCH_EXECUTE_SELECTOR,GO.CONTROLLER_CONFIG_BATCH,guardConfigBatchExecutionParams(ctx.client,ctx.guardDefinitions,actions),ctx.account,3_000_000n);
+}
+export async function signRoleConfiguration(ctx:BloxContext){
+  const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
+  const actions=[];
+  for(const [role,action] of [[EngineBlox.OWNER_ROLE,TxAction.SIGN_META_REQUEST_AND_APPROVE],[EngineBlox.BROADCASTER_ROLE,TxAction.EXECUTE_META_REQUEST_AND_APPROVE]] as const){
+    const existing=(await guard.getActiveRolePermissions(role)).find(p=>p.functionSelector.toLowerCase()===PAY_SELECTOR.toLowerCase());
+    const bitmap=1<<action;
+    if(existing&&Number(existing.grantedActionsBitmap)===bitmap)continue;
+    if(existing)actions.push({actionType:RoleConfigActionType.REMOVE_FUNCTION_FROM_ROLE,data:encodeRemoveFunctionFromRole(ctx.client,ctx.roleDefinitions,role,PAY_SELECTOR)});
+    actions.push({actionType:RoleConfigActionType.ADD_FUNCTION_TO_ROLE,data:encodeAddFunctionToRole(ctx.client,ctx.roleDefinitions,role,{functionSelector:PAY_SELECTOR,grantedActionsBitmap:bitmap,handlerForSelectors:await resolveHandlerForSelectors(guard,PAY_SELECTOR)})});
+  }
+  if(!actions.length)return null;
+  return sign(ctx,'roles',RC.ROLE_CONFIG_BATCH_META_SELECTOR,RC.ROLE_CONFIG_BATCH_EXECUTE_SELECTOR,RO.ROLE_CONFIG_BATCH,roleConfigBatchExecutionParams(ctx.client,ctx.roleDefinitions,actions),ctx.account,3_000_000n);
+}
+export function signPayment(ctx:BloxContext,target:Address,id:Hex,vendor:Address,amount:bigint){
+  const data=encodeFunctionData({abi:mandate.abi,functionName:'payInvoice',args:[id,vendor,amount]});
+  return sign(ctx,'payment',GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,PAY_SELECTOR,PAY_OPERATION,`0x${data.slice(10)}` as Hex,target,500_000n);
+}
+export async function submitSignedOperation(ctx:BloxContext,operation:SignedOperation){
+  const [sender]=await ctx.wallet.getAddresses();
+  if(sender.toLowerCase()!==ctx.broadcaster.toLowerCase())throw new Error('Switch to the independent broadcaster wallet to submit.');
+  if(operation.chainId!==ctx.chain.id||operation.account.toLowerCase()!==ctx.account.toLowerCase())throw new Error('Signed operation belongs to another account or chain.');
+  const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
+  const options={from:sender,gas:operation.kind==='payment'?1_000_000n:4_000_000n};
+  const result=operation.kind==='guard'?await guard.guardConfigBatchRequestAndApprove(operation.signed,options):operation.kind==='roles'?await new RuntimeRBAC(ctx.client,ctx.wallet,ctx.account,ctx.chain).roleConfigBatchRequestAndApprove(operation.signed,options):await guard.requestAndApproveExecution(operation.signed,options);
+  const receipt=await result.wait();
+  if(receipt.status!=='success')throw new Error('The outer transaction reverted.');
+  assertInnerSuccess(receipt,{address:ctx.account,abi:mandate.abi});
+  if(!readInnerOutcomes(receipt,{address:ctx.account}).some(o=>o.statusName==='COMPLETED'))throw new Error('No completed Bloxchain operation found in the receipt.');
+  if(operation.kind==='payment') {
+    // A successful outer Bloxchain receipt alone never proves a payment happened.
+    const paidTopic=keccak256(toBytes('InvoicePaid(bytes32,address,uint256,bytes32)'));
+    if(!receipt.logs.some(l=>l.address.toLowerCase()===operation.target.toLowerCase()&&l.topics[0]===paidTopic))throw new Error('InvoicePayments did not emit InvoicePaid.');
+  }
+  return receipt;
+}

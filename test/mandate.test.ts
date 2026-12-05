@@ -1,0 +1,61 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn, type ChildProcess} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {createPublicClient,createWalletClient,defineChain,http,keccak256,toBytes,type Address,type Hex} from 'viem';
+import {mnemonicToAccount} from 'viem/accounts';
+import {BasicFactory} from '@bloxchain/sdk';
+import {signGuardConfiguration,signRoleConfiguration,signPayment,submitSignedOperation,type BloxContext} from '../src/lib/bloxchain';
+import mandate from '../src/contracts/InvoicePayments.json';
+import token from '../src/contracts/DemoUSD.json';
+
+const chain=defineChain({id:31337,name:'InvoiceGuard local test',nativeCurrency:{name:'Test Ether',symbol:'ETH',decimals:18},rpcUrls:{default:{http:['http://127.0.0.1:18545']}}});
+const client=createPublicClient({chain,transport:http(),pollingInterval:30});
+// Public Anvil development mnemonic. Never use these test accounts on a public chain.
+const mnemonic='test test test test test test test test test test test junk';
+const accounts=Array.from({length:7},(_,addressIndex)=>mnemonicToAccount(mnemonic,{addressIndex}));
+const wallets=accounts.map(account=>createWalletClient({chain,transport:http(),account}));
+let node:ChildProcess, vault:Address, asset:Address, governed:Address,ctx:BloxContext;
+const id=(s:string)=>keccak256(toBytes(s));
+const usd=(n:number)=>BigInt(n)*1_000_000n;
+async function receipt(hash:Hex){const r=await client.waitForTransactionReceipt({hash});assert.equal(r.status,'success');return r}
+async function deploy(artifact:any,args:any[]=[],bytecode?:Hex){const r=await receipt(await wallets[0].deployContract({abi:artifact.abi,bytecode:bytecode??artifact.bytecode,args,gas:28_000_000n}));assert.ok(r.contractAddress);return r.contractAddress;}
+async function write(index:number,address:Address,abi:any,functionName:string,args:any[]){return receipt(await wallets[index].writeContract({address,abi,functionName,args,gas:1_000_000n}));}
+async function pay(invoice:string,amount:number,vendor=accounts[3].address){const signed=await signPayment({...ctx,wallet:wallets[0]},vault,id(invoice),vendor,usd(amount));return submitSignedOperation({...ctx,wallet:wallets[1]},signed);}
+async function paid(invoice:string){return client.readContract({address:vault,abi:mandate.abi,functionName:'paidInvoices',args:[id(invoice)]})}
+function artifact(name:string){return JSON.parse(readFileSync(`node_modules/@bloxchain/contracts/artifacts/${name}.json`,'utf8'));}
+
+before(async()=>{
+ node=spawn('node_modules/.bin/anvil',['--host','127.0.0.1','--port','18545','--hardfork','osaka','--gas-limit','100000000','--silent'],{stdio:'ignore'});
+ for(let n=0;n<100;n++){try{await client.getChainId();break}catch{await new Promise(r=>setTimeout(r,50));}}
+ const libraries:Record<string,Address>={};
+ for(const name of ['EngineBlox','GuardControllerDefinitions','RuntimeRBACDefinitions','SecureOwnableDefinitions'])libraries[name]=await deploy(artifact(name));
+ const basic=artifact('BasicAccount');let bytecode=basic.bytecode.slice(2);
+ for(const refs of Object.values(basic.linkReferences) as any[])for(const [name,positions]of Object.entries(refs) as [string,any[]][])for(const pos of positions){bytecode=bytecode.slice(0,pos.start*2)+libraries[name].slice(2)+bytecode.slice((pos.start+pos.length)*2);}
+ const implementation=await deploy(basic,[],`0x${bytecode}`);
+ const factoryAddress=await deploy(artifact('BasicFactory'),[implementation]);
+ const factory=new BasicFactory(client,wallets[0],factoryAddress,chain,40_000_000n);
+ const minted=await factory.cloneBlox({initialOwner:accounts[0].address,broadcaster:accounts[1].address,recovery:accounts[2].address,timeLockPeriodSec:86400n},{from:accounts[0].address});
+ governed=factory.cloneAddressFromReceipt(await minted.wait())!;assert.ok(governed);
+ asset=await deploy(token);
+ vault=await deploy(mandate,[governed,accounts[2].address,asset,usd(250),usd(1500),usd(2500)]);
+ await write(0,asset,token.abi,'transfer',[vault,usd(10000)]);
+ await write(2,vault,mandate.abi,'setVendor',[accounts[3].address,true]);
+ ctx={client,wallet:wallets[0],chain,account:governed,owner:accounts[0].address,broadcaster:accounts[1].address,guardDefinitions:libraries.GuardControllerDefinitions,roleDefinitions:libraries.RuntimeRBACDefinitions};
+ const guard=await signGuardConfiguration(ctx,vault);assert.ok(guard);await submitSignedOperation({...ctx,wallet:wallets[1]},guard);
+ const roles=await signRoleConfiguration(ctx);assert.ok(roles);await submitSignedOperation({...ctx,wallet:wallets[1]},roles);
+}, {timeout:120_000});
+after(()=>{node?.kill('SIGTERM')});
+
+test('Bloxchain configuration converges without duplicate grants',async()=>{assert.equal(await signGuardConfiguration(ctx,vault),null);assert.equal(await signRoleConfiguration(ctx),null)});
+test('real BasicAccount pays an invoice and emits actual token movement',async()=>{const prior=await client.readContract({address:asset,abi:token.abi,functionName:'balanceOf',args:[accounts[3].address]}) as bigint;await pay('small',180);assert.equal(await paid('small'),true);assert.equal(await client.readContract({address:asset,abi:token.abi,functionName:'balanceOf',args:[accounts[3].address]}),prior+usd(180))});
+test('unknown recipient fails inside Bloxchain despite successful outer receipt',async()=>{await assert.rejects(pay('unknown',100,accounts[4].address),/VendorNotApproved/);assert.equal(await paid('unknown'),false)});
+test('large payment waits for exact human approval',async()=>{await assert.rejects(pay('large',840),/HumanApprovalRequired/);await write(2,vault,mandate.abi,'approveInvoice',[id('large'),accounts[3].address,usd(840)]);await assert.rejects(pay('large',841),/HumanApprovalRequired/);await pay('large',840);assert.equal(await paid('large'),true)});
+test('paid invoice cannot be replayed',async()=>{await assert.rejects(pay('small',180),/InvoiceAlreadyPaid/)});
+test('reviewer cannot bypass governed-account-only spending',async()=>{await assert.rejects(client.simulateContract({account:accounts[2],address:vault,abi:mandate.abi,functionName:'payInvoice',args:[id('reviewer-spend'),accounts[3].address,usd(10)]}),/OnlyGovernedAccount/)});
+test('governed owner cannot grant itself a recipient approval',async()=>{await assert.rejects(client.simulateContract({account:accounts[0],address:vault,abi:mandate.abi,functionName:'setVendor',args:[accounts[4].address,true]}),/OnlyReviewer/)});
+test('per-payment limit rejects even an approved recipient',async()=>{await assert.rejects(pay('too-large',1501),/AmountOutsideMandate/)});
+test('daily budget remains enforced after human approval',async()=>{await write(2,vault,mandate.abi,'approveInvoice',[id('daily'),accounts[3].address,usd(1500)]);await assert.rejects(pay('daily',1500),/DailyBudgetExceeded/)});
+test('pause blocks payments, unpause restores them',async()=>{await write(2,vault,mandate.abi,'setPaused',[true]);await assert.rejects(pay('paused',10),/PaymentsPaused/);await write(2,vault,mandate.abi,'setPaused',[false]);await pay('unpaused',10)});
+test('independent broadcaster is required to submit signed payments',async()=>{const signed=await signPayment(ctx,vault,id('wrong-broadcaster'),accounts[3].address,usd(10));await assert.rejects(submitSignedOperation(ctx,signed),/independent broadcaster/)});
+test('reviewer can revoke an unused exact approval',async()=>{await write(2,vault,mandate.abi,'approveInvoice',[id('revoked'),accounts[3].address,usd(300)]);const commitment=await client.readContract({address:vault,abi:mandate.abi,functionName:'invoiceCommitment',args:[id('revoked'),accounts[3].address,usd(300)]});await write(2,vault,mandate.abi,'revokeApproval',[commitment]);await assert.rejects(pay('revoked',300),/HumanApprovalRequired/)});

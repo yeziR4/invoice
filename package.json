@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/build-worker.mjs",
     "test": "tsx --test test/*.test.ts",
     "compile:contracts": "tsx scripts/compile.ts",
-    "demo:chain": "tsx scripts/demo-chain.ts"
+    "pretest": "npm run compile:contracts",
+    "start": "tsx --env-file-if-exists=.env scripts/serve.ts"
   },
   "dependencies": {
     "@bloxchain/contracts": "2.0.0",
@@ -24,7 +25,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
-    "ganache": "^7.9.2",
+    "esbuild": "0.25.12",
     "solc": "0.8.35",
     "tsx": "^4.20.0",
     "typescript": "~5.7.3",
