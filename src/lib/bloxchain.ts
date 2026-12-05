@@ -11,6 +11,7 @@ import { BasicFactory, SecureOwnable, GuardController, RuntimeRBAC, MetaTransact
 import official from '@bloxchain/contracts/official-deployed-addresses.json';
 import {encodeFunctionData, toFunctionSelector, keccak256, toBytes, type Address, type Hex, type Chain, type PublicClient, type WalletClient} from 'viem';
 import mandate from '../contracts/InvoicePayments.json';
+import {affordableFees} from './fees';
 
 export const PAY_SIGNATURE='payInvoice(bytes32,address,uint256)';
 export const PAY_SELECTOR=toFunctionSelector(PAY_SIGNATURE);
@@ -21,11 +22,16 @@ assertNetworkIsOfficial(SEPOLIA_CATALOG);
 export const officialMint=getOfficialBasicMint(SEPOLIA_CATALOG);
 export type SignedOperation={kind:'guard'|'roles'|'payment';signed:Awaited<ReturnType<MetaTransactionSigner['signMetaTransactionWithWallet']>>;account:Address;target:Address;chainId:number};
 export type BloxContext={client:PublicClient;wallet:WalletClient;chain:Chain;account:Address;owner:Address;broadcaster:Address;guardDefinitions:Address;roleDefinitions:Address};
-export async function mintGovernedAccount(client:PublicClient,wallet:WalletClient,chain:Chain,owner:Address,broadcaster:Address,recovery:Address){
+export async function mintGovernedAccount(client:PublicClient,wallet:WalletClient,chain:Chain,owner:Address,broadcaster:Address,recovery:Address,onFeeQuote?:(maximumFee:bigint)=>void){
   if(new Set([owner,broadcaster,recovery].map(a=>a.toLowerCase())).size!==3) throw new Error('Use three distinct owner, broadcaster, and recovery wallets.');
   const network=resolveOfficialNetwork(catalog,chain.id); assertNetworkIsOfficial(network);
-  const factory=new BasicFactory(client,wallet,getOfficialBasicMint(network).factory,chain,basicFactorySendGasLimit(network));
-  const tx=await factory.cloneBlox({initialOwner:owner,broadcaster,recovery,timeLockPeriodSec:86400n},{from:owner});
+  const gasLimit=basicFactorySendGasLimit(network);
+  const fees=await affordableFees(client,owner,gasLimit);
+  onFeeQuote?.(fees.maximumFee);
+  // SDK 2.0.2 exposes the EIP-1559 max fee as options.gasPrice. It clamps its own priority fee
+  // to that cap. Preserve its strict simulation and the full official gas limit.
+  const factory=new BasicFactory(client,wallet,getOfficialBasicMint(network).factory,chain,gasLimit);
+  const tx=await factory.cloneBlox({initialOwner:owner,broadcaster,recovery,timeLockPeriodSec:86400n},{from:owner,gasPrice:fees.maxFeePerGas});
   const receipt=await tx.wait();
   if(receipt.status!=='success')throw new Error('Governed account deployment reverted.');
   const account=factory.cloneAddressFromReceipt(receipt); if(!account)throw new Error('Factory did not emit a clone address.');
@@ -83,7 +89,9 @@ export async function submitSignedOperation(ctx:BloxContext,operation:SignedOper
   if(sender.toLowerCase()!==ctx.broadcaster.toLowerCase())throw new Error('Switch to the independent broadcaster wallet to submit.');
   if(operation.chainId!==ctx.chain.id||operation.account.toLowerCase()!==ctx.account.toLowerCase())throw new Error('Signed operation belongs to another account or chain.');
   const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
-  const options={from:sender,gas:operation.kind==='payment'?1_000_000n:4_000_000n};
+  const gas=operation.kind==='payment'?1_000_000n:4_000_000n;
+  const fees=await affordableFees(ctx.client,sender,gas);
+  const options={from:sender,gas,gasPrice:fees.maxFeePerGas};
   const result=operation.kind==='guard'?await guard.guardConfigBatchRequestAndApprove(operation.signed,options):operation.kind==='roles'?await new RuntimeRBAC(ctx.client,ctx.wallet,ctx.account,ctx.chain).roleConfigBatchRequestAndApprove(operation.signed,options):await guard.requestAndApproveExecution(operation.signed,options);
   const receipt=await result.wait();
   if(receipt.status!=='success')throw new Error('The outer transaction reverted.');

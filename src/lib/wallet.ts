@@ -5,6 +5,7 @@ import {getOfficialAddress} from '@bloxchain/sdk';
 import {inspectAccount,SEPOLIA_CATALOG,type BloxContext} from './bloxchain';
 import mandate from '../contracts/InvoicePayments.json';
 import token from '../contracts/DemoUSD.json';
+import {networkFees} from './fees';
 declare global {interface Window {ethereum?:EIP1193Provider & {on?:(event:string,handler:(value:unknown)=>void)=>void;removeListener?:(event:string,handler:(value:unknown)=>void)=>void}}}
 export type LiveConfig={account:string;mandate:string;token:string;broadcaster:string;recovery:string;reviewer:string};
 export const emptyConfig:LiveConfig={account:'',mandate:'',token:'',broadcaster:'',recovery:'',reviewer:''};
@@ -29,19 +30,19 @@ export async function context(config:LiveConfig):Promise<BloxContext>{
  const {owner,broadcaster}=await inspectAccount(client,wallet,sepolia,account);
  return {client,wallet,chain:sepolia,account,owner,broadcaster,guardDefinitions:getOfficialAddress(SEPOLIA_CATALOG,'GuardControllerDefinitions'),roleDefinitions:getOfficialAddress(SEPOLIA_CATALOG,'RuntimeRBACDefinitions')};
 }
-export async function deployToken(){const s=await session();const hash=await s.wallet.deployContract({account:s.address,chain:sepolia,abi:token.abi,bytecode:token.bytecode as Hex});const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success'||!receipt.contractAddress)throw new Error('Test token deployment failed.');return {address:receipt.contractAddress,hash}}
+export async function deployToken(){const s=await session();const hash=await s.wallet.deployContract({account:s.address,chain:sepolia,abi:token.abi,bytecode:token.bytecode as Hex,...await networkFees(s.client)});const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success'||!receipt.contractAddress)throw new Error('Test token deployment failed.');return {address:receipt.contractAddress,hash}}
 export async function deployMandate(config:LiveConfig){
  const s=await session();const account=ensureAddress(config.account,'governed account'),reviewer=ensureAddress(config.reviewer,'reviewer'),asset=ensureAddress(config.token,'test token');
  await inspectAccount(s.client,s.wallet,sepolia,account);
- const hash=await s.wallet.deployContract({account:s.address,chain:sepolia,abi:mandate.abi,bytecode:mandate.bytecode as Hex,args:[account,reviewer,asset,250_000_000n,1_500_000_000n,2_500_000_000n]});
+ const hash=await s.wallet.deployContract({account:s.address,chain:sepolia,abi:mandate.abi,bytecode:mandate.bytecode as Hex,args:[account,reviewer,asset,250_000_000n,1_500_000_000n,2_500_000_000n],...await networkFees(s.client)});
  const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success'||!receipt.contractAddress)throw new Error('Mandate deployment failed.');return {address:receipt.contractAddress,hash};
 }
 export async function writeMandate(config:LiveConfig,functionName:string,args:unknown[]){
  const s=await session();const address=ensureAddress(config.mandate,'mandate contract');
- const simulated=await s.client.simulateContract({address,abi:mandate.abi as Abi,functionName,args,account:s.address});
+ const simulated=await s.client.simulateContract({address,abi:mandate.abi as Abi,functionName,args,account:s.address,type:'eip1559',...await networkFees(s.client)});
  const hash=await s.wallet.writeContract(simulated.request);const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success')throw new Error('Transaction reverted.');return receipt;
 }
-export async function fundMandate(config:LiveConfig){const s=await session();const address=ensureAddress(config.token,'test token');const request=await s.client.simulateContract({account:s.address,address,abi:token.abi as Abi,functionName:'transfer',args:[ensureAddress(config.mandate,'mandate contract'),parseUnits('10000',6)]});const hash=await s.wallet.writeContract(request.request);const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success')throw new Error('Funding transaction reverted.');return receipt}
+export async function fundMandate(config:LiveConfig){const s=await session();const address=ensureAddress(config.token,'test token');const request=await s.client.simulateContract({account:s.address,address,abi:token.abi as Abi,functionName:'transfer',args:[ensureAddress(config.mandate,'mandate contract'),parseUnits('10000',6)],type:'eip1559',...await networkFees(s.client)});const hash=await s.wallet.writeContract(request.request);const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success')throw new Error('Funding transaction reverted.');return receipt}
 export async function mandateState(config:LiveConfig){
  const s=await session(),address=ensureAddress(config.mandate,'mandate contract');
  const read=async(fn:string,args:unknown[]=[])=>s.client.readContract({address,abi:mandate.abi as Abi,functionName:fn,args});

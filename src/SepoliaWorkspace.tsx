@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {sepolia} from 'viem/chains';
-import {isAddress,parseEther} from 'viem';
+import {isAddress,parseEther,formatEther} from 'viem';
 import {ExternalLink,Wallet,ShieldCheck,Copy,Check,Globe,Link2,RefreshCw,KeyRound,FlaskConical,ArrowUpRight} from 'lucide-react';
 import {mintGovernedAccount,officialMint,signGuardConfiguration,signRoleConfiguration,submitSignedOperation,type SignedOperation} from './lib/bloxchain';
 import {context,session,deployToken,deployMandate,fundMandate,mandateState,resolveIdentity,ensureAddress,switchSepolia,writeMandate,type LiveConfig} from './lib/wallet';
@@ -8,6 +8,7 @@ import {short,money} from './lib/domain';
 
 type Props={config:LiveConfig;setConfig:(c:LiveConfig)=>void;address:string;connect:()=>Promise<void>;notify:(s:string)=>void;pending:SignedOperation|null;setPending:(p:SignedOperation|null)=>void;onSubmitted:(hash:string)=>void;onResolved:(name:string,address:string)=>void;onState:(state:Awaited<ReturnType<typeof mandateState>>)=>void};
 export default function SepoliaWorkspace({config,setConfig,address,connect,notify,pending,setPending,onSubmitted,onResolved,onState}:Props){
+ const [feePreview,setFeePreview]=useState('');
  const [busy,setBusy]=useState(''),[snapshot,setSnapshot]=useState<Awaited<ReturnType<typeof mandateState>>|null>(null),[vendor,setVendor]=useState(''),[name,setName]=useState(''),[rpc,setRpc]=useState('https://ethereum-sepolia-rpc.publicnode.com'),[identity,setIdentity]=useState<Awaited<ReturnType<typeof resolveIdentity>>|null>(null),[quoteAmount,setQuoteAmount]=useState('0.01'),[quote,setQuote]=useState('');
  const change=(key:keyof LiveConfig,value:string)=>{setConfig({...config,[key]:value});setSnapshot(null)};
  const run=async(label:string,fn:()=>Promise<void>)=>{setBusy(label);try{await fn()}catch(e){notify(e instanceof Error?e.message:'Operation failed.')}finally{setBusy('')}};
@@ -23,7 +24,8 @@ export default function SepoliaWorkspace({config,setConfig,address,connect,notif
     <label>Recovery wallet<input value={config.recovery} onChange={e=>change('recovery',e.target.value)} placeholder="0x… account recovery authority"/></label>
     <label>Invoice reviewer wallet<input value={config.reviewer} onChange={e=>change('reviewer',e.target.value)} placeholder="0x… approves vendors and larger invoices"/></label>
     <p className="field-help">Use a reviewer separate from the owner and broadcaster. Each participating wallet needs Sepolia test ETH for its own transactions.</p>
-    <button className="button primary" disabled={!!busy||!address} onClick={()=>run('Create governed account',async()=>{const s=await session();const reviewer=ensureAddress(config.reviewer,'reviewer');const broadcaster=ensureAddress(config.broadcaster,'broadcaster');if([s.address,broadcaster].some(a=>a.toLowerCase()===reviewer.toLowerCase()))throw new Error('Reviewer must be independent of the owner and broadcaster.');const r=await mintGovernedAccount(s.client,s.wallet,sepolia,s.address,broadcaster,ensureAddress(config.recovery,'recovery'));setConfig({...config,account:r.account});notify('Official BasicFactory confirmed your new governed account.');})}>Create governed account</button>
+    <button className="button primary" disabled={!!busy||!address} onClick={()=>run('Create governed account',async()=>{const s=await session();const reviewer=ensureAddress(config.reviewer,'reviewer');const broadcaster=ensureAddress(config.broadcaster,'broadcaster');if([s.address,broadcaster].some(a=>a.toLowerCase()===reviewer.toLowerCase()))throw new Error('Reviewer must be independent of the owner and broadcaster.');const r=await mintGovernedAccount(s.client,s.wallet,sepolia,s.address,broadcaster,ensureAddress(config.recovery,'recovery'),maximumFee=>setFeePreview(formatEther(maximumFee)));setConfig({...config,account:r.account});notify('Official BasicFactory confirmed your new governed account.');})}>Create governed account</button>
+    {feePreview&&<p className="field-help">Latest maximum mint network fee: <strong>{feePreview} Sepolia ETH</strong>. Actual cost may be lower. Your wallet shows the final transaction details.</p>}
     <a className="resource-link" href={`https://sepolia.etherscan.io/address/${officialMint.factory}`} target="_blank" rel="noreferrer">Official BasicFactory <ExternalLink size={13}/></a>
    </section>
    <section className="panel setup-panel"><div className="panel-heading"><div className="icon-box green"><ShieldCheck size={20}/></div><div><h2>Deploy the payment mandate</h2><p>Recipients and limits enforced on-chain.</p></div></div>

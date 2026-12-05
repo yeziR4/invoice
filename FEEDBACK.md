@@ -9,6 +9,7 @@
 - Practical friction: artifact bytecode requires an Osaka-compatible EVM; common older local nodes do not support transient storage. The tests use a published Anvil binary rather than patching protocol sources.
 - Frontend build warning: an SDK ABI JSON is imported both with and without JSON attributes. Vite builds successfully but reports the inconsistent attributes.
 - TypeScript JSON inference broadens catalog fields; the loaded package JSON needs an explicit official-address type boundary before passing to the SDK.
+- Sepolia's published 100,000,000-gas mint envelope can produce an unaffordable wallet quote if the wallet applies a roughly one-gwei default priority fee. InvoiceGuard now reads current block and RPC gas-price data, preserves the full published gas limit and strict simulation, explicitly supplies a fee cap through the SDK, and checks balance against the maximum cost before requesting a signature. The SDK `gasPrice` option is an EIP-1559 cap and chooses its own priority fee; this should ideally expose max-fee and priority-fee fields independently.
 
 The Bloxchain Builder Feedback Form has **not** been submitted. Submit https://forms.gle/DKkTisEkeEeh7nay7 after the repository is public and note completion in the hackathon submission.
 
