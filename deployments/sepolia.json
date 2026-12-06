@@ -259,5 +259,18 @@
     "readOnlySimulation840": "passed after approval",
     "readOnlySimulation841": "HumanApprovalRequired",
     "transactionBroadcast": false
+  },
+  "ensRegistrationPreparation": {
+    "owner": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+    "mockUSDC": "0x240b0316df57887dbbe58b586508b19e633a14aa",
+    "mint": {
+      "transactionHash": "0x2f5d070617eefd141e08b969ee748334faf637b4f26f728d26d0574929a828d3",
+      "blockNumber": 12282147,
+      "amountMockUSDC": "100"
+    },
+    "balanceMockUSDC": "100",
+    "candidateName": "invoiceguard-hasan.eth",
+    "nameWasAvailableAtCheck": true,
+    "registrationConfirmed": false
   }
 }
