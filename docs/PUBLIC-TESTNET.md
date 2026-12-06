@@ -11,14 +11,13 @@ The deployment and both payment paths are complete. See [the public proof page](
 - Reviewer separately approved the exact 840 igUSD invoice; payment completed and approval was consumed.
 - ENSv2 name registered, resolving to the approved recipient, and shown in the app.
 - Live read-only calls reject unknown recipients, unapproved large invoices and duplicate IDs. These are deployed-contract simulations, not mined rejection transactions.
-- Source, reproducible tests, deployment records, scope disclosure and human demo script prepared. Public GitHub publication is blocked pending repository creation.
+- [Public source](https://github.com/yeziR4/invoice), reproducible tests, deployment records, scope disclosure and human demo script prepared.
 
 ## Remaining
 
-1. Create an empty public GitHub repository and push the prepared source. Automatic repository creation was rejected by the connected GitHub app.
-2. Record a 2–4 minute human-narrated demo showing permitted execution and deployed-contract rejections. The current rejection proof uses read-only calls; there is no mined malicious-recipient rejection receipt. Show that distinction explicitly. If a mined rejection is requested, a wallet-authorized attempt is still needed; do not re-label old out-of-gas configuration failures as policy denials.
-3. Submit the [Bloxchain Builder Feedback Form](https://forms.gle/DKkTisEkeEeh7nay7) with public repository and root FEEDBACK.md links, then record actual completion in the submission.
-4. Review and submit the ETHGlobal entry with source, public app, proof page, AI disclosure, and the human-narrated video.
+1. Record a 2–4 minute human-narrated demo showing permitted execution and deployed-contract rejections. The current rejection proof uses read-only calls; there is no mined malicious-recipient rejection receipt. Show that distinction explicitly. If a mined rejection is requested, a wallet-authorized attempt is still needed; do not re-label old out-of-gas configuration failures as policy denials.
+2. Submit the [Bloxchain Builder Feedback Form](https://forms.gle/DKkTisEkeEeh7nay7) with public repository and root FEEDBACK.md links, then record actual completion in the submission.
+3. Review and submit the ETHGlobal entry with source, public app, proof page, AI disclosure, and the human-narrated video.
 
 ENS prize readiness additionally depends on demonstrating meaningful agent identity/discoverability. The present integration is a real vendor lookup and invoice destination; agent metadata and a hosted AI runtime are not configured. Uniswap remains quote-only and is not a completed prize target.
 

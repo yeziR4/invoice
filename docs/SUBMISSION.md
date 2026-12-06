@@ -4,7 +4,7 @@
 
 - [Public app](https://invoiceguard-hasan.yezirhasan.chatgpt.site)
 - [Wallet-free Sepolia verification](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof)
-- Intended public repository: https://github.com/yeziR4/invoiceguard — publication pending; GitHub rejected automatic creation because the connection lacks permission.
+- [Public source](https://github.com/yeziR4/invoice)
 - [Deployment record](../deployments/sepolia.json)
 - [Builder feedback](../FEEDBACK.md), [AI disclosure](AI-ASSISTANCE.md), [demo script](DEMO-SCRIPT.md)
 
@@ -74,9 +74,9 @@ ENS’s prize targets AI-agent identity/discoverability. This registered name re
 
 ## Prepared Bloxchain feedback form content
 
-Repository: https://github.com/yeziR4/invoiceguard
+Repository: https://github.com/yeziR4/invoice
 
-Feedback: https://github.com/yeziR4/invoiceguard/blob/main/FEEDBACK.md
+Feedback: https://github.com/yeziR4/invoice/blob/main/FEEDBACK.md
 
 We integrated official BasicAccount governance with an invoice-specific mandate, separate signer/broadcaster/reviewer authority, and two successful Sepolia payments. The main issue was gas estimation of caught inner failure inside MetaMask EIP-7702 batching. We added a read-only, account-bound completion verifier in the same atomic batch so failure reverts at the outer level. The repo includes receipts, signed-path timelock semantics, real-artifact integration tests, and fee/account-binding feedback. A public proof page reproduces receipt and policy checks without a wallet.
 
@@ -84,7 +84,7 @@ We integrated official BasicAccount governance with an invoice-specific mandate,
 
 - [x] Public app and wallet-free verification
 - [x] Source, setup, architecture, root feedback and transaction evidence prepared
-- [ ] Public GitHub repository created and prepared source pushed
+- [x] Public GitHub repository created and prepared source pushed
 - [x] AI and observed human-contribution disclosure
 - [ ] Human-narrated demo uploaded with a working share URL
 - [ ] Bloxchain feedback form submitted and completion recorded

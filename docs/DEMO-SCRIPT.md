@@ -4,7 +4,7 @@ Record your own screen and voice at 720p or higher. Target 2–4 minutes. Do not
 
 ## Prepare
 
-Open the [app](https://invoiceguard-hasan.yezirhasan.chatgpt.site), [public proof](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof), and [source](https://github.com/yeziR4/invoiceguard). The proof page links both payments and the reviewer approval. Those invoices are already paid; do not try to pay them again. A fresh workspace opens in sandbox: identify it as such, and use the proof page for real Sepolia evidence.
+Open the [app](https://invoiceguard-hasan.yezirhasan.chatgpt.site), [public proof](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof), and [source](https://github.com/yeziR4/invoice). The proof page links both payments and the reviewer approval. Those invoices are already paid; do not try to pay them again. A fresh workspace opens in sandbox: identify it as such, and use the proof page for real Sepolia evidence.
 
 ## 0:00–0:25 — Problem
 

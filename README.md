@@ -8,6 +8,7 @@ InvoiceGuard reviews invoice proposals, lets an independent human approve sensit
 
 - [Public app](https://invoiceguard-hasan.yezirhasan.chatgpt.site) — sandbox works without a wallet or login.
 - [Public Sepolia verification](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof) — independently re-reads real receipts, ENS and contract policy checks. No wallet required.
+- [Public GitHub source](https://github.com/yeziR4/invoice)
 - [Submission description and remaining requirements](docs/SUBMISSION.md)
 - [Deployment record](deployments/sepolia.json) — full addresses, receipts and explicitly labeled read-only simulations.
 

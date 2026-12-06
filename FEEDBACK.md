@@ -1,6 +1,6 @@
 # Builder feedback — InvoiceGuard
 
-Intended public source: https://github.com/yeziR4/invoiceguard — awaiting repository creation; the connected GitHub app lacks creation permission.
+Public source: https://github.com/yeziR4/invoice
 
 Public verification: https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof
 

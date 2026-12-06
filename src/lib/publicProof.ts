@@ -7,8 +7,8 @@ import mandate from '../contracts/InvoicePayments.json';
 
 export const proofDeployment=deployment;
 export const proofRpc='https://ethereum-sepolia-rpc.publicnode.com';
-export const sourceUrl='https://github.com/yeziR4/invoiceguard';
-export const publicSourceReady=false;
+export const sourceUrl='https://github.com/yeziR4/invoice';
+export const publicSourceReady=true;
 export type ProofCheck={title:string;detail:string;kind:'transaction'|'state'|'simulation';hash?:string};
 export type PublicProof={block:string;balance:string;checks:ProofCheck[]};
 const tokenAbi=parseAbi(['function balanceOf(address) view returns(uint256)','event Transfer(address indexed from,address indexed to,uint256 value)']);
