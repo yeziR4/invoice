@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {sepolia} from 'viem/chains';
 import {isAddress,parseEther,formatEther} from 'viem';
 import {ExternalLink,Wallet,ShieldCheck,Copy,Check,Globe,Link2,RefreshCw,KeyRound,FlaskConical,ArrowUpRight} from 'lucide-react';
@@ -9,6 +9,9 @@ import {short,money} from './lib/domain';
 type Props={config:LiveConfig;setConfig:(c:LiveConfig)=>void;address:string;connect:(expected?:string)=>Promise<void>;notify:(s:string)=>void;pending:SignedOperation|null;setPending:(p:SignedOperation|null)=>void;onSubmitted:(hash:string)=>void;onResolved:(name:string,address:string)=>void;onState:(state:Awaited<ReturnType<typeof mandateState>>)=>void};
 export default function SepoliaWorkspace({config,setConfig,address,connect,notify,pending,setPending,onSubmitted,onResolved,onState}:Props){
  const [feePreview,setFeePreview]=useState(''),[broadcastIssue,setBroadcastIssue]=useState('');
+ // A submission error describes the previous request, not a newly signed one.
+ // Keep it after consumed requests are cleared, then reset it on a fresh signature.
+ useEffect(()=>{if(pending)setBroadcastIssue('')},[pending]);
  const [busy,setBusy]=useState(''),[snapshot,setSnapshot]=useState<Awaited<ReturnType<typeof mandateState>>|null>(null),[vendor,setVendor]=useState(''),[name,setName]=useState(''),[rpc,setRpc]=useState('https://ethereum-sepolia-rpc.publicnode.com'),[identity,setIdentity]=useState<Awaited<ReturnType<typeof resolveIdentity>>|null>(null),[quoteAmount,setQuoteAmount]=useState('0.01'),[quote,setQuote]=useState('');
  const change=(key:keyof LiveConfig,value:string)=>{setConfig({...config,[key]:value});setSnapshot(null)};
  const run=async(label:string,fn:()=>Promise<void>)=>{setBusy(label);try{await fn()}catch(e){notify(e instanceof Error?e.message:'Operation failed.')}finally{setBusy('')}};
