@@ -30,11 +30,37 @@
       "0xA6BfD157bF922f1fB6a0be2746ACCbE5C5A9f1f7"
     ]
   },
-  "roleConfiguration": null,
+  "roleConfiguration": {
+    "transactionHash": "0x424984218ef7e1d0c6a47afd4024a0c61e38e5ca74dbe37f376db2c93d8a26a7",
+    "blockNumber": 12281856,
+    "status": "success",
+    "innerStatuses": [
+      "COMPLETED"
+    ],
+    "feeETH": "0.007851432677628294",
+    "ownerPermissions": [
+      {
+        "functionSelector": "0xe1a9ef45",
+        "grantedActionsBitmap": 8,
+        "handlerForSelectors": [
+          "0xe1a9ef45"
+        ]
+      }
+    ],
+    "broadcasterPermissions": [
+      {
+        "functionSelector": "0xe1a9ef45",
+        "grantedActionsBitmap": 64,
+        "handlerForSelectors": [
+          "0xe1a9ef45"
+        ]
+      }
+    ]
+  },
   "permittedPayment": null,
   "rejectedPayment": null,
   "ensIdentity": null,
-  "note": "Official BasicAccount, DemoUSD, funded InvoicePayments, and bound read-only ExecutionVerifier are deployed on Sepolia. Verifier reader-role setup and guard configuration completed inside atomic MetaMask batches. payInvoice schema and exact mandate target whitelist verified. Owner/broadcaster payment grants are still absent. Public payment evidence and ENS identity are pending.",
+  "note": "Official BasicAccount, DemoUSD, funded InvoicePayments, and bound read-only ExecutionVerifier are deployed on Sepolia. Verifier reader-role setup, guard configuration and payment-role grants completed inside atomic MetaMask batches. payInvoice schema and exact mandate target verified. Owner holds only SIGN_META_REQUEST_AND_APPROVE (bitmap 8) and broadcaster only EXECUTE_META_REQUEST_AND_APPROVE (bitmap 64) for payInvoice. Vendor approval, public payment evidence and ENS identity are pending.",
   "tokenDeployment": {
     "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
     "blockNumber": 12276735,
