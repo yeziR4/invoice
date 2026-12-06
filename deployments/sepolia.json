@@ -87,7 +87,7 @@
   },
   "rejectedPayment": null,
   "ensIdentity": null,
-  "note": "The first public Sepolia invoice payment is verified: IG-DEMO-001 paid 100 igUSD to the reviewer-approved owner wallet, with Bloxchain inner COMPLETED, InvoicePaid and ERC20 Transfer events, paidInvoices=true, and a 9,900 igUSD remaining mandate balance. Guard, role grants and verifier setup are confirmed. Live read-only simulations reject unknown vendors, unapproved larger invoices and replayed invoices. These rejection simulations are not mined transactions. Larger-invoice exact approval demo, mined rejection evidence (if required), ENS identity, public repository and submission material remain pending.",
+  "note": "Both public Sepolia payment paths are verified: IG-DEMO-001 paid 100 igUSD under the 250 automatic limit, and IG-DEMO-002 paid 840 igUSD after exact independent-reviewer approval. Both have inner COMPLETED, InvoicePaid and token Transfer evidence. The exact 840 approval was consumed. Mandate balance is 9,060 igUSD. Live read-only simulations reject unknown vendors, unapproved larger invoices, wrong approved amounts and replayed invoices. These rejection simulations are not mined transactions. ENS identity, mined rejection evidence if required, public repository access and submission material remain pending.",
   "tokenDeployment": {
     "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
     "blockNumber": 12276735,
@@ -217,5 +217,47 @@
       "readOnly": true,
       "transactionBroadcast": false
     }
-  ]
+  ],
+  "reviewerApprovedPayment": {
+    "invoiceId": "IG-DEMO-002",
+    "invoiceHash": "0x28daad58ae2b824ddfec71f40444dbd63e405a603457b9b79665c9bba7215242",
+    "amountIGUSD": "840",
+    "recipient": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+    "paid": true,
+    "exactApprovalRemaining": false,
+    "mandateBalanceIGUSD": "9060",
+    "recipientBalanceIGUSD": "90940",
+    "approvalTransactionHash": "0x60aa46f55a1d372201a1582070f0229e1344437f431e3809e5c7a96f531e60c5",
+    "paymentLogs": [
+      {
+        "transactionHash": "0x49b21dd2fbf32be97702160e0341f2cd5d9a6cc8af776f0f4c5b635a5f785a5b",
+        "args": {
+          "invoiceId": "0x28daad58ae2b824ddfec71f40444dbd63e405a603457b9b79665c9bba7215242",
+          "vendor": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+          "amount": "840000000",
+          "commitment": "0xc05b5af66ed0260786c8a36fdae40a799fd69ac7276dda7eaf86f946a9597188"
+        }
+      }
+    ],
+    "transactionHash": "0x49b21dd2fbf32be97702160e0341f2cd5d9a6cc8af776f0f4c5b635a5f785a5b",
+    "blockNumber": 12282081,
+    "innerStatuses": [
+      "COMPLETED"
+    ],
+    "networkFeeETH": "0.002834072357287708",
+    "tokenTransfers": [
+      {
+        "from": "0xA6BfD157bF922f1fB6a0be2746ACCbE5C5A9f1f7",
+        "to": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+        "value": "840000000"
+      }
+    ]
+  },
+  "exactAmountCheck": {
+    "invoiceId": "IG-DEMO-002",
+    "approvedAmountIGUSD": "840",
+    "readOnlySimulation840": "passed after approval",
+    "readOnlySimulation841": "HumanApprovalRequired",
+    "transactionBroadcast": false
+  }
 }
