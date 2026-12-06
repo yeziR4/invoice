@@ -2,12 +2,13 @@ import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn, type ChildProcess} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {createPublicClient,createWalletClient,defineChain,http,keccak256,toBytes,type Address,type Hex} from 'viem';
+import {createPublicClient,createWalletClient,defineChain,http,keccak256,toBytes,type Address,type Hex,type EIP1193Provider} from 'viem';
 import {mnemonicToAccount} from 'viem/accounts';
 import {BasicFactory} from '@bloxchain/sdk';
 import {signGuardConfiguration,signRoleConfiguration,signPayment,submitSignedOperation,type BloxContext} from '../src/lib/bloxchain';
 import mandate from '../src/contracts/InvoicePayments.json';
 import token from '../src/contracts/DemoUSD.json';
+import {injectedSession} from '../src/lib/injectedWallet';
 
 const chain=defineChain({id:31337,name:'InvoiceGuard local test',nativeCurrency:{name:'Test Ether',symbol:'ETH',decimals:18},rpcUrls:{default:{http:['http://127.0.0.1:18545']}}});
 const client=createPublicClient({chain,transport:http(),pollingInterval:30});
@@ -16,6 +17,12 @@ const mnemonic='test test test test test test test test test test test junk';
 const accounts=Array.from({length:7},(_,addressIndex)=>mnemonicToAccount(mnemonic,{addressIndex}));
 const wallets=accounts.map(account=>createWalletClient({chain,transport:http(),account}));
 let node:ChildProcess, vault:Address, asset:Address, governed:Address,ctx:BloxContext;
+const typedSigningRequests:{address:string;payload:string}[]=[];
+function browserProvider(address:Address):EIP1193Provider{return {request:async({method,params}:any)=>{
+ if(method==='eth_accounts')return [address];
+ if(method==='eth_signTypedData_v4'){assert.equal(params[0].toLowerCase(),address.toLowerCase());typedSigningRequests.push({address:params[0],payload:params[1]});}
+ return client.request({method,params} as any);
+}} as EIP1193Provider;}
 const id=(s:string)=>keccak256(toBytes(s));
 const usd=(n:number)=>BigInt(n)*1_000_000n;
 async function receipt(hash:Hex){const r=await client.waitForTransactionReceipt({hash});assert.equal(r.status,'success');return r}
@@ -42,12 +49,15 @@ before(async()=>{
  await write(0,asset,token.abi,'transfer',[vault,usd(10000)]);
  await write(2,vault,mandate.abi,'setVendor',[accounts[3].address,true]);
  ctx={client,wallet:wallets[0],chain,account:governed,owner:accounts[0].address,broadcaster:accounts[1].address,guardDefinitions:libraries.GuardControllerDefinitions,roleDefinitions:libraries.RuntimeRBACDefinitions};
- const guard=await signGuardConfiguration(ctx,vault);assert.ok(guard);await submitSignedOperation({...ctx,wallet:wallets[1]},guard);
- const roles=await signRoleConfiguration(ctx);assert.ok(roles);await submitSignedOperation({...ctx,wallet:wallets[1]},roles);
+ const browserOwner=await injectedSession(browserProvider(accounts[0].address),chain);
+ const browserBroadcaster=await injectedSession(browserProvider(accounts[1].address),chain);
+ const guard=await signGuardConfiguration({...ctx,wallet:browserOwner.wallet},vault);assert.ok(guard);await submitSignedOperation({...ctx,wallet:browserBroadcaster.wallet},guard);
+ const roles=await signRoleConfiguration({...ctx,wallet:browserOwner.wallet});assert.ok(roles);await submitSignedOperation({...ctx,wallet:browserBroadcaster.wallet},roles);
 }, {timeout:120_000});
 after(()=>{node?.kill('SIGTERM')});
 
 test('Bloxchain configuration converges without duplicate grants',async()=>{assert.equal(await signGuardConfiguration(ctx,vault),null);assert.equal(await signRoleConfiguration(ctx),null)});
+test('browser-style JSON-RPC wallets sign both guard and role configuration through EIP-712',()=>{assert.equal(typedSigningRequests.length,2);for(const request of typedSigningRequests){assert.equal(request.address.toLowerCase(),accounts[0].address.toLowerCase());const payload=JSON.parse(request.payload);assert.equal(payload.primaryType,'MetaTransaction');assert.equal(payload.domain.verifyingContract.toLowerCase(),governed.toLowerCase());assert.equal(Number(payload.domain.chainId),31337)}});
 test('real BasicAccount pays an invoice and emits actual token movement',async()=>{const prior=await client.readContract({address:asset,abi:token.abi,functionName:'balanceOf',args:[accounts[3].address]}) as bigint;await pay('small',180);assert.equal(await paid('small'),true);assert.equal(await client.readContract({address:asset,abi:token.abi,functionName:'balanceOf',args:[accounts[3].address]}),prior+usd(180))});
 test('unknown recipient fails inside Bloxchain despite successful outer receipt',async()=>{await assert.rejects(pay('unknown',100,accounts[4].address),/VendorNotApproved/);assert.equal(await paid('unknown'),false)});
 test('large payment waits for exact human approval',async()=>{await assert.rejects(pay('large',840),/HumanApprovalRequired/);await write(2,vault,mandate.abi,'approveInvoice',[id('large'),accounts[3].address,usd(840)]);await assert.rejects(pay('large',841),/HumanApprovalRequired/);await pay('large',840);assert.equal(await paid('large'),true)});

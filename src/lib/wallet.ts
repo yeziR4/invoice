@@ -6,6 +6,7 @@ import {inspectAccount,SEPOLIA_CATALOG,type BloxContext} from './bloxchain';
 import mandate from '../contracts/InvoicePayments.json';
 import token from '../contracts/DemoUSD.json';
 import {networkFees} from './fees';
+import {injectedSession} from './injectedWallet';
 declare global {interface Window {ethereum?:EIP1193Provider & {on?:(event:string,handler:(value:unknown)=>void)=>void;removeListener?:(event:string,handler:(value:unknown)=>void)=>void}}}
 export type LiveConfig={account:string;mandate:string;token:string;broadcaster:string;recovery:string;reviewer:string};
 export const emptyConfig:LiveConfig={account:'',mandate:'',token:'',broadcaster:'',recovery:'',reviewer:''};
@@ -19,11 +20,7 @@ export async function connectWallet(){
 export async function switchSepolia(){if(!window.ethereum)throw new Error('Connect an Ethereum wallet first.');await window.ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0xaa36a7'}]})}
 export async function session(){
  if(!window.ethereum)throw new Error('Connect an Ethereum wallet first.');
- const wallet=createWalletClient({chain:sepolia,transport:custom(window.ethereum)});
- if(await wallet.getChainId()!==sepolia.id)throw new Error('Switch your wallet to Sepolia testnet before continuing.');
- const [address]=await wallet.getAddresses();if(!address)throw new Error('Connect your wallet first.');
- const client=createPublicClient({chain:sepolia,transport:custom(window.ethereum)});
- return {client,wallet,address};
+ return injectedSession(window.ethereum,sepolia);
 }
 export async function context(config:LiveConfig):Promise<BloxContext>{
  const {client,wallet}=await session();const account=ensureAddress(config.account,'governed account');
