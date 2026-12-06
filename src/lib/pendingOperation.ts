@@ -1,8 +1,19 @@
-import {isAddress} from 'viem';
+import {isAddress,decodeAbiParameters,parseAbiParameters,formatUnits,keccak256,toBytes,toFunctionSelector} from 'viem';
 import type {SignedOperation} from './bloxchain';
 
 export type PendingRequest={operation:SignedOperation;invoiceId:string|null};
 export const pendingStorageKey='ig:pending:v1';
+/** Render the signed values, never the currently selected invoice draft. */
+export function pendingPaymentDetails(operation:SignedOperation,invoiceId?:string|null){
+ if(operation.kind!=='payment')return null;
+ try{
+  const params=operation.signed.txRecord.params;
+  if(params.executionSelector.toLowerCase()!==toFunctionSelector('payInvoice(bytes32,address,uint256)').toLowerCase())return null;
+  const [invoiceHash,recipient,amount]=decodeAbiParameters(parseAbiParameters('bytes32,address,uint256'),params.executionParams);
+  const label=invoiceId&&keccak256(toBytes(invoiceId.trim().toLowerCase()))===invoiceHash?invoiceId:undefined;
+  return {invoiceId:label,invoiceHash,recipient,amount:formatUnits(amount,6)};
+ }catch{return null}
+}
 // Tab-scoped storage retains a signed request through a refresh, without putting it in
 // permanent browser storage, URLs, telemetry, or a server. Contract signatures expire.
 export function encodePending(value:PendingRequest){return JSON.stringify(value,(_key,value)=>typeof value==='bigint'?{$igBigInt:value.toString()}:value)}
