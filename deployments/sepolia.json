@@ -18,12 +18,23 @@
   },
   "demoToken": "0xAB3C0b201708cEE38Ba6Af000797D2168633AA82",
   "invoicePayments": "0xA6BfD157bF922f1fB6a0be2746ACCbE5C5A9f1f7",
-  "guardConfiguration": null,
+  "guardConfiguration": {
+    "transactionHash": "0x6e8c261f0577a86afba7caa475e110f1dee8d059cdf131729cc81c1122d99086",
+    "blockNumber": 12281823,
+    "status": "success",
+    "innerStatus": "COMPLETED",
+    "gasUsed": "5659635",
+    "feeETH": "0.008492717899988505",
+    "functionSelector": "0xe1a9ef45",
+    "allowedTargets": [
+      "0xA6BfD157bF922f1fB6a0be2746ACCbE5C5A9f1f7"
+    ]
+  },
   "roleConfiguration": null,
   "permittedPayment": null,
   "rejectedPayment": null,
   "ensIdentity": null,
-  "note": "Official BasicAccount, DemoUSD, funded InvoicePayments, and bound ExecutionVerifier are deployed on Sepolia. Verifier reader-role bootstrap completed inside an atomic MetaMask batch; exact runtime bytecode/account binding and zero execution permissions verified. Guard schema/target configuration and owner/broadcaster payment grants remain absent. Public payment evidence and ENS identity are pending.",
+  "note": "Official BasicAccount, DemoUSD, funded InvoicePayments, and bound read-only ExecutionVerifier are deployed on Sepolia. Verifier reader-role setup and guard configuration completed inside atomic MetaMask batches. payInvoice schema and exact mandate target whitelist verified. Owner/broadcaster payment grants are still absent. Public payment evidence and ENS identity are pending.",
   "tokenDeployment": {
     "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
     "blockNumber": 12276735,
