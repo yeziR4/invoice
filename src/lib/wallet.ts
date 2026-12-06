@@ -1,4 +1,4 @@
-import {createPublicClient,http,isAddress,parseUnits,decodeEventLog,type Address,type EIP1193Provider,type Hex,type Abi} from 'viem';
+import {createPublicClient,http,isAddress,parseUnits,decodeEventLog,parseAbi,type Address,type EIP1193Provider,type Hex,type Abi} from 'viem';
 import {sepolia} from 'viem/chains';
 import {normalize} from 'viem/ens';
 import {getOfficialAddress} from '@bloxchain/sdk';
@@ -12,6 +12,10 @@ import {selectedWalletAccount,walletWasDisconnected} from './walletAccounts';
 declare global {interface Window {ethereum?:EIP1193Provider & {on?:(event:string,handler:(value:unknown)=>void)=>void;removeListener?:(event:string,handler:(value:unknown)=>void)=>void}}}
 export type LiveConfig={verifier?:string;account:string;mandate:string;token:string;broadcaster:string;recovery:string;reviewer:string};
 export const emptyConfig:LiveConfig={verifier:'',account:'',mandate:'',token:'',broadcaster:'',recovery:'',reviewer:''};
+// Official ENSv2 Sepolia MockUSDC, freely mintable for test-name registration.
+// https://docs.ens.domains/learn/deployments/#sepolia-ensv2
+export const ENS_TEST_USDC='0x240b0316df57887dbbe58b586508b19e633a14aa' as const;
+const ensFundsAbi=parseAbi(['function mint(address to,uint256 amount)','event Transfer(address indexed from,address indexed to,uint256 value)']);
 export const ensureAddress=(value:string,label:string):Address=>{if(!isAddress(value))throw new Error(`Enter a valid ${label} address.`);return value};
 export async function switchSepolia(){if(!window.ethereum)throw new Error('Connect an Ethereum wallet first.');await window.ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0xaa36a7'}]})}
 export async function session(){
@@ -25,6 +29,14 @@ export async function context(config:LiveConfig):Promise<BloxContext>{
  return {client,wallet,chain:sepolia,account,owner,broadcaster,verifier:config.verifier?ensureAddress(config.verifier,'execution verifier'):undefined,guardDefinitions:getOfficialAddress(SEPOLIA_CATALOG,'GuardControllerDefinitions'),roleDefinitions:getOfficialAddress(SEPOLIA_CATALOG,'RuntimeRBACDefinitions')};
 }
 export async function deployVerifier(config:LiveConfig){const s=await session();const hash=await s.wallet.deployContract({account:s.address,chain:sepolia,abi:verifier.abi,bytecode:verifier.bytecode as Hex,args:[ensureAddress(config.account,'governed account')],...await networkFees(s.client)});const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success'||!receipt.contractAddress)throw new Error('Verifier deployment failed.');return {address:receipt.contractAddress,hash}}
+export async function mintEnsTestFunds(){
+ const s=await session();
+ const simulated=await s.client.simulateContract({account:s.address,address:ENS_TEST_USDC,abi:ensFundsAbi,functionName:'mint',args:[s.address,100_000_000n],type:'eip1559',...await networkFees(s.client)});
+ const hash=await s.wallet.writeContract(simulated.request);const receipt=await s.client.waitForTransactionReceipt({hash});
+ const minted=receipt.logs.some(log=>{if(log.address.toLowerCase()!==ENS_TEST_USDC.toLowerCase())return false;try{const event=decodeEventLog({abi:ensFundsAbi,data:log.data,topics:log.topics});return event.eventName==='Transfer'&&event.args.to.toLowerCase()===s.address.toLowerCase()&&event.args.value===100_000_000n}catch{return false}});
+ if(receipt.status!=='success'||!minted)throw new Error('The wallet transaction did not confirm the ENS test-token mint.');
+ return {hash,recipient:s.address};
+}
 export async function deployToken(){const s=await session();const hash=await s.wallet.deployContract({account:s.address,chain:sepolia,abi:token.abi,bytecode:token.bytecode as Hex,...await networkFees(s.client)});const receipt=await s.client.waitForTransactionReceipt({hash});if(receipt.status!=='success'||!receipt.contractAddress)throw new Error('Test token deployment failed.');return {address:receipt.contractAddress,hash}}
 export async function deployMandate(config:LiveConfig){
  const s=await session();const account=ensureAddress(config.account,'governed account'),reviewer=ensureAddress(config.reviewer,'reviewer'),asset=ensureAddress(config.token,'test token');

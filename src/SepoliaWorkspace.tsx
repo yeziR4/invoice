@@ -3,7 +3,7 @@ import {sepolia} from 'viem/chains';
 import {isAddress,parseEther,formatEther} from 'viem';
 import {ExternalLink,Wallet,ShieldCheck,Copy,Check,Globe,Link2,RefreshCw,KeyRound,FlaskConical,ArrowUpRight} from 'lucide-react';
 import {mintGovernedAccount,officialMint,signGuardConfiguration,signRoleConfiguration,submitSignedOperation,signVerifierAccess,SignatureConsumedError,BroadcasterAccountError,type SignedOperation} from './lib/bloxchain';
-import {context,session,deployVerifier,deployToken,deployMandate,fundMandate,mandateState,resolveIdentity,ensureAddress,switchSepolia,writeMandate,type LiveConfig} from './lib/wallet';
+import {context,session,deployVerifier,deployToken,deployMandate,fundMandate,mintEnsTestFunds,mandateState,resolveIdentity,ensureAddress,switchSepolia,writeMandate,type LiveConfig} from './lib/wallet';
 import {short,money} from './lib/domain';
 import {pendingPaymentDetails} from './lib/pendingOperation';
 
@@ -63,6 +63,7 @@ export default function SepoliaWorkspace({config,setConfig,address,connect,notif
     <button className="button secondary" disabled={!!busy||!name} onClick={()=>run('Resolve ENS identity',async()=>setIdentity(await resolveIdentity(name,rpc)))}>Resolve identity</button>
     {identity&&<div className="identity-result"><strong>{identity.name}</strong><code>{identity.address}</code>{identity.description&&<p>{identity.description}</p>}<button className="button secondary small" onClick={()=>onResolved(identity.name,identity.address)}>Draft invoice to this address</button></div>}
     <p className="field-help">A resolved name identifies a destination. The reviewer must still approve that exact address on-chain. Names shown in the sandbox are examples.</p>
+    <p className="field-help">Registering an ENSv2 test name uses free MockUSDC plus Sepolia ETH for gas. Select the wallet that will own the name before preparing its test funds.</p><button className="button secondary small" disabled={!!busy||!address} onClick={()=>run('Mint ENS test funds',async()=>{const result=await mintEnsTestFunds();notify(`100 free ENS MockUSDC confirmed for ${short(result.recipient)}. Continue registration in the Sepolia ENS app.`);})}>Get free ENS test funds</button>
     <a className="resource-link" href="https://sepolia.app.ens.domains/" target="_blank" rel="noreferrer">Register a test name <ExternalLink size={13}/></a>
    </section>
   </div>
