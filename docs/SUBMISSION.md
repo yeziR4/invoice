@@ -4,7 +4,7 @@
 
 - [Public app](https://invoiceguard-hasan.yezirhasan.chatgpt.site)
 - [Wallet-free Sepolia verification](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof)
-- [Public source](https://github.com/yeziR4/invoiceguard)
+- Intended public repository: https://github.com/yeziR4/invoiceguard — publication pending; GitHub rejected automatic creation because the connection lacks permission.
 - [Deployment record](../deployments/sepolia.json)
 - [Builder feedback](../FEEDBACK.md), [AI disclosure](AI-ASSISTANCE.md), [demo script](DEMO-SCRIPT.md)
 
@@ -83,7 +83,8 @@ We integrated official BasicAccount governance with an invoice-specific mandate,
 ## Final entry checklist
 
 - [x] Public app and wallet-free verification
-- [x] Public source, setup, architecture, root feedback and transaction evidence
+- [x] Source, setup, architecture, root feedback and transaction evidence prepared
+- [ ] Public GitHub repository created and prepared source pushed
 - [x] AI and observed human-contribution disclosure
 - [ ] Human-narrated demo uploaded with a working share URL
 - [ ] Bloxchain feedback form submitted and completion recorded
