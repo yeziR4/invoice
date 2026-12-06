@@ -4,7 +4,7 @@ import { BasicFactory, SecureOwnable, GuardController, RuntimeRBAC, MetaTransact
   RUNTIME_RBAC_FUNCTION_SELECTORS as RC, RUNTIME_RBAC_OPERATION_TYPES as RO,
   guardConfigBatchExecutionParams, roleConfigBatchExecutionParams,
   encodeRegisterFunction, encodeAddTargetToWhitelist, encodeAddFunctionToRole,
-  encodeRemoveFunctionFromRole, resolveHandlerForSelectors, resolveOfficialNetwork,
+  encodeRemoveFunctionFromRole, encodeCreateRole, encodeAddWallet, encodeRevokeWallet, resolveHandlerForSelectors, resolveOfficialNetwork,
   assertNetworkIsOfficial, getOfficialBasicMint, basicFactorySendGasLimit, assertOwnedAccount,
   assertInnerSuccess, readInnerOutcomes,
   MAX_TX_GAS, assertUnderMaxTxGas,
@@ -14,6 +14,7 @@ import official from '@bloxchain/contracts/official-deployed-addresses.json';
 import {encodeFunctionData, toFunctionSelector, keccak256, toBytes, type Address, type Hex, type Chain, type PublicClient, type WalletClient} from 'viem';
 import mandate from '../contracts/InvoicePayments.json';
 import {affordableFees} from './fees';
+import {submitAtomicOperation,validateVerifier} from './atomicExecution';
 
 export const PAY_SIGNATURE='payInvoice(bytes32,address,uint256)';
 export const PAY_SELECTOR=toFunctionSelector(PAY_SIGNATURE);
@@ -22,8 +23,8 @@ const catalog=official as unknown as Parameters<typeof resolveOfficialNetwork>[0
 export const SEPOLIA_CATALOG=resolveOfficialNetwork(catalog,11155111);
 assertNetworkIsOfficial(SEPOLIA_CATALOG);
 export const officialMint=getOfficialBasicMint(SEPOLIA_CATALOG);
-export type SignedOperation={kind:'guard'|'roles'|'payment';signed:Awaited<ReturnType<MetaTransactionSigner['signMetaTransactionWithWallet']>>;account:Address;target:Address;chainId:number;owner:Address;broadcaster:Address;expiresAt:number};
-export type BloxContext={client:PublicClient;wallet:WalletClient;chain:Chain;account:Address;owner:Address;broadcaster:Address;guardDefinitions:Address;roleDefinitions:Address};
+export type SignedOperation={kind:'guard'|'roles'|'payment'|'verifier';verifier?:Address;signed:Awaited<ReturnType<MetaTransactionSigner['signMetaTransactionWithWallet']>>;account:Address;target:Address;chainId:number;owner:Address;broadcaster:Address;expiresAt:number};
+export type BloxContext={verifier?:Address;client:PublicClient;wallet:WalletClient;chain:Chain;account:Address;owner:Address;broadcaster:Address;guardDefinitions:Address;roleDefinitions:Address};
 export class SignatureConsumedError extends Error{constructor(){super('This signature has already been used on-chain, including by a failed inner operation. Discard it and sign a fresh request as owner.');this.name='SignatureConsumedError'}}
 export class BroadcasterAccountError extends Error{constructor(){super('Use standard-account mode for the broadcaster. In MetaMask: account menu → Account details → Smart account → turn off Sepolia, then confirm. Smart-account batching can replace the required gas limit. No transaction was requested.');this.name='BroadcasterAccountError'}}
 export async function assertDirectBroadcaster(ctx:BloxContext,sender:Address){
@@ -63,7 +64,22 @@ async function sign(ctx:BloxContext,kind:SignedOperation['kind'],handler:Hex,sel
   const meta=await guard.createMetaTxParams(ctx.account,handler,TxAction.SIGN_META_REQUEST_AND_APPROVE,3600n,0n,signer);
   const unsigned=await guard.generateUnsignedMetaTransactionForNew(signer,target,0n,gasLimit,operation,selector,params,meta);
   const signed=await new MetaTransactionSigner(ctx.client,ctx.wallet,ctx.account,ctx.chain).signMetaTransactionWithWallet(unsigned);
-  return {kind,signed,account:ctx.account,target,chainId:ctx.chain.id,owner:ctx.owner,broadcaster:ctx.broadcaster,expiresAt:Number(signed.params.deadline)*1000} satisfies SignedOperation;
+  return {kind,signed,verifier:ctx.verifier,account:ctx.account,target,chainId:ctx.chain.id,owner:ctx.owner,broadcaster:ctx.broadcaster,expiresAt:Number(signed.params.deadline)*1000} satisfies SignedOperation;
+}
+export const VERIFIER_ROLE_NAME='INVOICEGUARD_RECEIPT_READER';
+export const VERIFIER_ROLE=keccak256(toBytes(VERIFIER_ROLE_NAME));
+export async function signVerifierAccess(ctx:BloxContext){
+ if(!ctx.verifier)throw new Error('Deploy the execution verifier first.');
+ await validateVerifier(ctx.client,ctx.verifier,ctx.account);
+ const reader=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
+ const actions=[];
+ let exists=true;try{await reader.getRole(VERIFIER_ROLE)}catch{exists=false}
+ if(!exists)actions.push({actionType:RoleConfigActionType.CREATE_ROLE,data:encodeCreateRole(ctx.client,ctx.roleDefinitions,VERIFIER_ROLE_NAME,1n)});
+ const wallets=exists?await reader.getAuthorizedWallets(VERIFIER_ROLE):[];
+ if(wallets.some(w=>w.toLowerCase()===ctx.verifier!.toLowerCase()))return null;
+ for(const wallet of wallets)actions.push({actionType:RoleConfigActionType.REVOKE_WALLET,data:encodeRevokeWallet(ctx.client,ctx.roleDefinitions,VERIFIER_ROLE,wallet)});
+ actions.push({actionType:RoleConfigActionType.ADD_WALLET,data:encodeAddWallet(ctx.client,ctx.roleDefinitions,VERIFIER_ROLE,ctx.verifier)});
+ return sign(ctx,'verifier',RC.ROLE_CONFIG_BATCH_META_SELECTOR,RC.ROLE_CONFIG_BATCH_EXECUTE_SELECTOR,RO.ROLE_CONFIG_BATCH,roleConfigBatchExecutionParams(ctx.client,ctx.roleDefinitions,actions),ctx.account,12_000_000n);
 }
 export async function signGuardConfiguration(ctx:BloxContext,target:Address){
   const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
@@ -74,7 +90,7 @@ export async function signGuardConfiguration(ctx:BloxContext,target:Address){
   let targets:Address[]=[];try{targets=await guard.getFunctionWhitelistTargets(PAY_SELECTOR)}catch{/* schema may not exist yet */}
   if(!targets.some(a=>a.toLowerCase()===target.toLowerCase()))actions.push({actionType:GuardConfigActionType.ADD_TARGET_TO_WHITELIST,data:encodeAddTargetToWhitelist(ctx.client,ctx.guardDefinitions,PAY_SELECTOR,target)});
   if(!actions.length)return null;
-  return sign(ctx,'guard',GC.GUARD_CONFIG_BATCH_META_SELECTOR,GC.GUARD_CONFIG_BATCH_EXECUTE_SELECTOR,GO.CONTROLLER_CONFIG_BATCH,guardConfigBatchExecutionParams(ctx.client,ctx.guardDefinitions,actions),ctx.account,3_000_000n);
+  return sign(ctx,'guard',GC.GUARD_CONFIG_BATCH_META_SELECTOR,GC.GUARD_CONFIG_BATCH_EXECUTE_SELECTOR,GO.CONTROLLER_CONFIG_BATCH,guardConfigBatchExecutionParams(ctx.client,ctx.guardDefinitions,actions),ctx.account,12_000_000n);
 }
 export async function signRoleConfiguration(ctx:BloxContext){
   const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
@@ -87,11 +103,11 @@ export async function signRoleConfiguration(ctx:BloxContext){
     actions.push({actionType:RoleConfigActionType.ADD_FUNCTION_TO_ROLE,data:encodeAddFunctionToRole(ctx.client,ctx.roleDefinitions,role,{functionSelector:PAY_SELECTOR,grantedActionsBitmap:bitmap,handlerForSelectors:await resolveHandlerForSelectors(guard,PAY_SELECTOR)})});
   }
   if(!actions.length)return null;
-  return sign(ctx,'roles',RC.ROLE_CONFIG_BATCH_META_SELECTOR,RC.ROLE_CONFIG_BATCH_EXECUTE_SELECTOR,RO.ROLE_CONFIG_BATCH,roleConfigBatchExecutionParams(ctx.client,ctx.roleDefinitions,actions),ctx.account,3_000_000n);
+  return sign(ctx,'roles',RC.ROLE_CONFIG_BATCH_META_SELECTOR,RC.ROLE_CONFIG_BATCH_EXECUTE_SELECTOR,RO.ROLE_CONFIG_BATCH,roleConfigBatchExecutionParams(ctx.client,ctx.roleDefinitions,actions),ctx.account,12_000_000n);
 }
 export function signPayment(ctx:BloxContext,target:Address,id:Hex,vendor:Address,amount:bigint){
   const data=encodeFunctionData({abi:mandate.abi,functionName:'payInvoice',args:[id,vendor,amount]});
-  return sign(ctx,'payment',GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,PAY_SELECTOR,PAY_OPERATION,`0x${data.slice(10)}` as Hex,target,500_000n);
+  return sign(ctx,'payment',GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,PAY_SELECTOR,PAY_OPERATION,`0x${data.slice(10)}` as Hex,target,2_000_000n);
 }
 export async function estimateSignedOperationGas(ctx:BloxContext,operation:SignedOperation,sender:Address){
   const functionName=operation.kind==='guard'?'guardConfigBatchRequestAndApprove':operation.kind==='roles'?'roleConfigBatchRequestAndApprove':'requestAndApproveExecution';
@@ -119,12 +135,15 @@ export async function submitSignedOperation(ctx:BloxContext,operation:SignedOper
   // The current UI sends direct JSON-RPC wallet transactions. MetaMask's EIP-7702
   // batching can replace the explicit gas envelope, allowing a caught inner OOG to
   // look successful. Block that unsupported sender path before asking for a send.
-  await assertDirectBroadcaster(ctx,sender);
+  if(!ctx.verifier)await assertDirectBroadcaster(ctx,sender);
+  const sendDirect=async()=>{
   const gas=await estimateSignedOperationGas(ctx,operation,sender);
   const fees=await affordableFees(ctx.client,sender,gas);
   const options={from:sender,gas,gasPrice:fees.maxFeePerGas};
-  const result=operation.kind==='guard'?await guard.guardConfigBatchRequestAndApprove(operation.signed,options):operation.kind==='roles'?await new RuntimeRBAC(ctx.client,ctx.wallet,ctx.account,ctx.chain).roleConfigBatchRequestAndApprove(operation.signed,options):await guard.requestAndApproveExecution(operation.signed,options);
-  const receipt=await result.wait();
+  const result=operation.kind==='guard'?await guard.guardConfigBatchRequestAndApprove(operation.signed,options):(operation.kind==='roles'||operation.kind==='verifier')?await new RuntimeRBAC(ctx.client,ctx.wallet,ctx.account,ctx.chain).roleConfigBatchRequestAndApprove(operation.signed,options):await guard.requestAndApproveExecution(operation.signed,options);
+  return result.wait();
+  };
+  const receipt=ctx.verifier?await submitAtomicOperation(ctx,operation,sender):await sendDirect();
   if(receipt.status!=='success')throw new Error('The outer transaction reverted.');
   assertInnerSuccess(receipt,{address:ctx.account,abi:mandate.abi});
   if(!readInnerOutcomes(receipt,{address:ctx.account}).some(o=>o.statusName==='COMPLETED'))throw new Error('No completed Bloxchain operation found in the receipt.');

@@ -11,7 +11,7 @@ export function decodePending(raw:string|null,now=Date.now()):PendingRequest|nul
   if(!raw)return null;
   const value=JSON.parse(raw,(_key,value)=>value&&typeof value==='object'&&Object.keys(value).length===1&&typeof value.$igBigInt==='string'?BigInt(value.$igBigInt):value) as PendingRequest;
   const op=value.operation;
-  if(!op||!['guard','roles','payment'].includes(op.kind)||![op.account,op.target,op.owner,op.broadcaster].every(a=>typeof a==='string'&&isAddress(a))||op.chainId!==11155111||!Number.isFinite(op.expiresAt)||op.expiresAt<=now||!/^0x[0-9a-f]+$/i.test(op.signed?.signature)||Number(op.signed.params.deadline)*1000!==op.expiresAt)return null;
+  if(!op||!['guard','roles','payment','verifier'].includes(op.kind)||![op.account,op.target,op.owner,op.broadcaster].every(a=>typeof a==='string'&&isAddress(a))||op.chainId!==11155111||!Number.isFinite(op.expiresAt)||op.expiresAt<=now||!/^0x[0-9a-f]+$/i.test(op.signed?.signature)||Number(op.signed.params.deadline)*1000!==op.expiresAt)return null;
   if(value.invoiceId!==null&&typeof value.invoiceId!=='string')return null;
   return value;
  }catch{return null}
