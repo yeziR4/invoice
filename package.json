@@ -9,7 +9,8 @@
     "test": "tsx --test test/*.test.ts",
     "compile:contracts": "tsx scripts/compile.ts",
     "pretest": "npm run compile:contracts",
-    "start": "tsx --env-file-if-exists=.env scripts/serve.ts"
+    "start": "tsx --env-file-if-exists=.env scripts/serve.ts",
+    "verify:sepolia": "tsx scripts/verify-sepolia.ts"
   },
   "dependencies": {
     "@bloxchain/contracts": "2.0.0",

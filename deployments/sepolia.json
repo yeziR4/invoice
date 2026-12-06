@@ -115,7 +115,7 @@
     "invoiceGuardResolverVerified": true,
     "approvedPaymentRecipientMatches": true
   },
-  "note": "Both public Sepolia payment paths are verified: 100 igUSD under the automatic limit, and 840 igUSD after exact independent-reviewer approval. Both have inner COMPLETED, InvoicePaid and ERC20 Transfer evidence; mandate balance is 9,060 igUSD. ENSv2 name invoiceguard-hasan.eth is registered to the owner and resolves through the canonical Sepolia Universal Resolver to the already-approved payment recipient; InvoiceGuard\u2019s resolver function is verified live. Rejection simulations are read-only, not mined transactions. Profile metadata, public repository access, sponsor feedback forms and final submission material remain pending.",
+  "note": "Two public Sepolia payments verified: 100 igUSD under the automatic limit, and 840 igUSD after exact independent-reviewer approval. Both have inner COMPLETED, InvoicePaid and ERC20 Transfer evidence; recorded mandate balance 9,060 igUSD. Registered ENSv2 name resolves to the approved recipient. Public /proof and npm run verify:sepolia recheck receipts, state and read-only rejections without a wallet. No mined policy rejection is claimed. Human demo video, sponsor feedback form and final submission remain pending.",
   "tokenDeployment": {
     "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
     "blockNumber": 12276735,
@@ -183,9 +183,9 @@
     "simulatedGasUsed": "5645203",
     "simulatedOuterStatus": "success",
     "simulatedInnerStatus": "COMPLETED",
-    "publicGuardConfigurationStillPending": true,
-    "limitation": "Live direct-call simulation completes, but MetaMask smart-account batching replaced the app gas envelope and failed internally. The app now requires a standard broadcaster account and rejects consumed signatures before wallet submission.",
-    "latestMitigation": "UI submissions require atomic operation-plus-exact-completion-check batches through a bound read-only verifier. Public verifier deployment and bootstrap are pending."
+    "publicGuardConfigurationStillPending": false,
+    "limitation": "Historical direct-call simulation succeeded, while the earlier MetaMask batch route underpriced caught inner failure. These diagnostic attempts are superseded by the verified atomic path.",
+    "latestMitigation": "Atomic operation-plus-completion-check batches are deployed and verified publicly for checker bootstrap, guard setup, role setup and both payments. MetaMask smart-account mode is supported through required atomic batches."
   },
   "executionVerifier": "0x3446E1C69d27b0426906cf79bB8d8dA3Fb4d8db0",
   "verifierReadAccess": {

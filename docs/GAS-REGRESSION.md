@@ -12,13 +12,13 @@ Verified against live Sepolia with the same public transaction calldata:
 - `eth_simulateV1` at the new limit reports outer success, 5,645,203 gas used, and Bloxchain inner `COMPLETED`. Configuration events identify the expected `payInvoice` selector and mandate.
 - Replay on a local fork with the real deployed bytecode and signature also completes internally, but the available Anvil Osaka gas schedule has lower costs than current Sepolia. It cannot establish Sepolia gas sufficiency.
 
-The checks above do not broadcast a public-chain transaction. A fresh wallet-confirmed submission and receipt are still needed. Automated tests also verify that estimation and exact-limit simulation failures stop before any wallet send, and that the official Sepolia gas overlay applies.
+The diagnostic checks above did not broadcast a public-chain transaction. Public configuration and payment receipts were obtained later through the atomic path below. Automated tests also verify that estimation and exact-limit simulation failures stop before any wallet send, and that the official Sepolia gas overlay applies.
 
 ## MetaMask EIP-7702 follow-up
 
 The next wallet transaction, `0x0358eb378ff6b6d2ed432ffde36739d0196e166e3f94eac166557e1e1d7a115d`, used MetaMask `redeemDelegations` instead of a direct account call. Its outer receipt succeeded, but Bloxchain recorded inner FAILED. The trace shows the wallet chose a 5,946,647 total gas limit, and only 1,145,028 gas reached the guard self-call; an EngineBlox delegatecall ran out of gas. This consumed signer nonce 0 without applying the schema or target whitelist.
 
-The live direct-call simulation above remains valid for that direct route, and does not establish wallet batching compatibility. Broadcaster submission now checks deployed code, blocks smart/delegated accounts with a wallet-settings guide, and checks the signer nonce before requesting any send. Consumed signatures are cleared in the UI. A standard broadcaster account and a fresh owner signature are required for the next attempt.
+The live direct-call simulation established the direct route only. An interim mitigation blocked delegated broadcasters, but this was insufficient when MetaMask upgraded the account during confirmation. That restriction was replaced in the UI by required atomic batches; consumed signatures remain blocked before submission.
 
 ## Verified atomic execution
 
@@ -29,3 +29,7 @@ The UI now requires a bound `ExecutionVerifier`. Its new role has zero execution
 Local integration tests deploy the real Bloxchain artifacts, bootstrap the checker through an atomic wallet adapter, configure guard and roles, pay a token invoice, and verify full rollback on invalid recipients and low gas. A historical read-only Sepolia replay also tested the exact public signed guard payload through the atomic simulator and checker: an estimate of 6,091,812 gas succeeded, and the 4M-gas variant reverted. The replay used code overrides, including an already-authorized reader address to isolate the completion check; it does not establish that a new verifier has been deployed or bootstrapped publicly.
 
 The state-override simulator is preview-only code. It is never deployed or granted authority. The completion checker cannot transfer funds, forward arbitrary calls, or modify the governed account. A concurrent account transaction can make a predicted ledger ID stale; this causes the atomic check to revert safely. A reverted atomic batch still costs testnet gas.
+
+## Public completion
+
+The verifier was subsequently deployed at `0x3446E1C69d27b0426906cf79bB8d8dA3Fb4d8db0`. Reader-role bootstrap, guard setup and role setup completed publicly through atomic MetaMask batches. Two payments then completed: 100 igUSD under the automatic limit and 840 igUSD after exact reviewer approval. Each has inner COMPLETED, InvoicePaid and exact token-transfer evidence. Full receipts are in [the deployment record](../deployments/sepolia.json). [The public proof page](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof) and `npm run verify:sepolia` recheck the receipts and current contract policies without a wallet.

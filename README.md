@@ -4,17 +4,31 @@ An invoice agent with a spending mandate. Built from scratch for ETHGlobal Agent
 
 InvoiceGuard reviews invoice proposals, lets an independent human approve sensitive payments, and routes execution through a governed Bloxchain BasicAccount. A separate `InvoicePayments` contract enforces exact recipient access, per-payment and daily budgets, invoice replay protection, and exact human approval. Bloxchain's target allowlist alone does **not** constrain calldata recipients.
 
-## Current status
+## Try it and verify it
 
-- Functional dashboard: invoice import, queue filters/search, policy review, explicit sandbox approvals and payments, persistent browser workspace, audit export.
-- Real Bloxchain integration tested on a local Osaka EVM using the unmodified published EngineBlox, definition libraries, BasicAccount and BasicFactory artifacts.
-- Browser wallet setup for Sepolia: mint official BasicAccount, deploy a freely mintable test token and mandate, fund it, register guarded function and role grants, approve vendors, sign as owner, submit as independent broadcaster, verify inner completion and `InvoicePaid` event.
-- In-app wallet account chooser and permission management: authorize multiple MetaMask accounts, select the sender explicitly, or disconnect. Broadcaster selection is offered beside signed requests. Pending signatures are stored only for the current tab until expiry, including through refreshes.
-- ENSv2 test-registration funding: mint 100 free MockUSDC to the selected Sepolia wallet through the official ENS test-token contract, with actual mint-event verification. The user pays only testnet gas; no real USDC is used.
-- ENSv2 address and text-record reads through viem's Sepolia Universal Resolver. No sample name is presented as a resolved identity.
-- Optional AI extraction: a server-side OpenAI call creates an untrusted draft. It never approves or executes a payment. Without a key, structured rule-based import works and AI is visibly disabled.
-- Optional Uniswap mainnet WETH→USDC quote integration. **Quote only**: no swap, cross-chain bridge, or payment funding from the quote is implemented. Uniswap prize qualification should not be claimed as complete.
-- **A governed BasicAccount has now been deployed and independently verified on Ethereum Sepolia.** See [the deployment record](deployments/sepolia.json) for the successful mint, factory lineage, roles, timelock, transaction link and actual network fee. DemoUSD and InvoicePayments are also deployed, with the correct reviewer and immutable limits; the mandate has been funded with 10,000 igUSD. ExecutionVerifier is deployed at `0x3446E1C69d27b0426906cf79bB8d8dA3Fb4d8db0`; its reader-role bootstrap completed in a public atomic MetaMask batch, with code binding and zero execution permissions verified. Guard configuration also completed on Sepolia: the payInvoice schema and exact mandate target are verified. Payment-role configuration is confirmed with exact owner-sign/broadcaster-execute grants. The reviewer has approved the owner wallet as a demo vendor. The first live payment, `IG-DEMO-001`, transferred 100 igUSD with verified inner COMPLETED, InvoicePaid and ERC20 Transfer events. The second invoice, `IG-DEMO-002`, transferred 840 igUSD after exact independent-reviewer approval; that approval was consumed and the mandate balance is now 9,060 igUSD. Live read-only calls also reject unknown vendors, unapproved larger invoices and duplicate IDs; these are simulations, not mined rejection receipts. ENSv2 name `invoiceguard-hasan.eth` is registered to the owner and resolves to the approved payment wallet through the canonical Sepolia Universal Resolver. InvoiceGuard’s actual resolver function is verified against it. Profile metadata and final submission material remain pending. Complete [PUBLIC-TESTNET.md](docs/PUBLIC-TESTNET.md) before claiming Particle or ENS prize readiness.
+- [Public app](https://invoiceguard-hasan.yezirhasan.chatgpt.site) — sandbox works without a wallet or login.
+- [Public Sepolia verification](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof) — independently re-reads real receipts, ENS and contract policy checks. No wallet required.
+- [Submission description and remaining requirements](docs/SUBMISSION.md)
+- [Deployment record](deployments/sepolia.json) — full addresses, receipts and explicitly labeled read-only simulations.
+
+## Verified on Ethereum Sepolia
+
+| Evidence | Result |
+| --- | --- |
+| Official Bloxchain BasicAccount | Deployed and official factory lineage checked |
+| Payment mandate | Funded with 10,000 freely minted igUSD; limits 250 / 1,500 / 2,500 |
+| Owner and broadcaster | Separate signing/submission permissions for guarded `payInvoice` |
+| Read-only execution verifier | Deployed, bound to account, reader role with zero spending permissions |
+| [100 igUSD payment](https://sepolia.etherscan.io/tx/0xa34664961cfd1eb2542526b32dd10141c4b7b17c94bf98c9267fd7c357399f13) | Inner COMPLETED, InvoicePaid and exact ERC20 transfer |
+| [840 igUSD payment](https://sepolia.etherscan.io/tx/0x49b21dd2fbf32be97702160e0341f2cd5d9a6cc8af776f0f4c5b635a5f785a5b) | Exact independent-reviewer approval before payment, consumed afterward |
+| Live policy checks | Unknown vendor, unapproved larger invoice and duplicate ID revert in read-only calls; no mined rejection receipt is claimed |
+| ENSv2 | `invoiceguard-hasan.eth` registered on Sepolia and resolves to the already-approved payment recipient |
+
+The two payments total 940 igUSD; the recorded remaining mandate balance is 9,060 igUSD. `/proof` checks the current balance rather than assuming it stays unchanged. Demo wallets and recipient are controlled by the participant; this is a payment-control demonstration, not external revenue.
+
+The app includes invoice import, search, deterministic policy review, separate sandbox/Sepolia data, audit export, explicit wallet account selection, and tab-scoped pending-signature recovery. ENS lookup can draft an invoice to the resolved address, but reviewer approval is still required for that address.
+
+Optional AI extraction is implemented server-side but no hosted OpenAI key is configured. Deterministic import/review works without it and is labeled accordingly. Optional Uniswap mainnet WETH→USDC quotes are implemented but unverified without a key; swaps, bridging and quote-funded Sepolia settlement are not implemented. No Uniswap qualification or autonomous AI execution is claimed.
 
 ## Run locally
 
@@ -47,7 +61,10 @@ Hosted server secrets are configured through the hosting platform. The Sites wor
 ```sh
 npm test
 npm run build
+npm run verify:sepolia
 ```
+
+`verify:sepolia` performs public RPC reads only. If Node runs behind a required proxy, use `NODE_USE_ENV_PROXY=1 npm run verify:sepolia` with Node 24+. It rechecks the same evidence as `/proof`, including exact contract revert names; connection failures never count as denials.
 
 `npm test` compiles InvoicePayments with solc 0.8.35, starts a local Anvil Osaka node on 18545, deploys and links real Bloxchain artifacts, mints and configures a BasicAccount, and exercises payments and denials. Test wallets use the public Anvil mnemonic and exist only in the test file. Never fund them on a public network.
 
@@ -59,7 +76,7 @@ Tests also cover checker bootstrap, a read-only role with no execution permissio
 
 Tests cover gas estimation and preflight failures, explicit account selection when the owner and broadcaster are both authorized, wallet permission requests and revocation, pending-signature persistence/expiry, successful token movement, inner failure in a successful outer receipt, exact approval amount, duplicate IDs, budgets, authorization, pause/resume, approval revocation, configuration convergence, hostile invoice instructions, input validation, and API credential boundaries.
 
-Browser UI QA is not yet verified in this execution environment; do not describe build/test success as browser acceptance.
+Browser checks cover setup controls, nested-dialog cleanup, and the public proof page. The participant performed the MetaMask approvals and successful public payments; the automated browser has no access to that wallet session.
 
 ## Architecture and authority
 
@@ -85,8 +102,8 @@ Sandbox data is browser-local and simulated. Sepolia wallet actions are explicit
 
 | Sponsor | Implementation | Remaining work |
 | --- | --- | --- |
-| ParticleCS | `src/lib/bloxchain.ts`, `src/lib/wallet.ts`, `contracts/InvoicePayments.sol`, `test/mandate.test.ts` | Mined rejection evidence if required (live rejection simulations are recorded), feedback form |
-| ENS | `src/lib/wallet.ts: resolveIdentity`, `src/SepoliaWorkspace.tsx` | Add useful profile/agent records and capture live resolving-name demo; name registration and address resolution are verified |
+| ParticleCS | `src/lib/bloxchain.ts`, `src/lib/atomicExecution.ts`, `contracts/InvoicePayments.sol`, `test/mandate.test.ts` | Human-narrated allowed/rejected demo, builder feedback form; no mined rejection receipt exists |
+| ENS | `src/lib/wallet.ts: resolveIdentity`, `src/SepoliaWorkspace.tsx`, `src/lib/publicProof.ts` | Registered/resolving vendor identity works; agent-specific identity/discoverability remains limited and AI is not enabled on the host |
 | Uniswap | `server/api.ts: /api/quote`, `src/SepoliaWorkspace.tsx` | API key, live quote, meaningful swap/settlement implementation and verification before prize claims |
 
 Package pins: `@bloxchain/sdk` 2.0.2, `@bloxchain/contracts` 2.0.0. Official addresses are resolved from the installed package's `official-deployed-addresses.json`, with official BasicFactory lineage verified for imported Sepolia accounts. No protocol core sources are modified.

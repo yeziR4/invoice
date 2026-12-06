@@ -1,17 +1,35 @@
-# Public Sepolia completion checklist
+# Public Sepolia verification and remaining submission work
 
-Status: BasicAccount, DemoUSD and InvoicePayments deployments plus 10,000 igUSD funding are complete on Ethereum Sepolia; the read-only execution verifier is deployed and its reader-role bootstrap is confirmed with inner COMPLETED. Guard schema and the exact mandate target whitelist are also confirmed with inner COMPLETED. Payment-role grants are also confirmed with exact owner-sign and broadcaster-execute bitmaps. The owner wallet is approved by the reviewer as the first demo vendor. The first 100 igUSD payment is confirmed with InvoicePaid/Transfer events and inner COMPLETED; a second 840 igUSD invoice is also paid after exact reviewer approval, which was consumed. Remaining balance is 9,060 igUSD. Rejection simulations, not mined rejections, are recorded. ENSv2 name invoiceguard-hasan.eth is registered to the owner, and canonical resolution to the approved recipient is verified. Profile metadata and submission material remain pending. Verified account: `0x77186c3B66D2F328A081719756EB55b0329C19CC`. Mint transaction, actual fee, roles, timelock and factory lineage are recorded in `deployments/sepolia.json`. The first public payment and its actual receipt are recorded in deployments/sepolia.json.
+The deployment and both payment paths are complete. See [the public proof page](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof), [deployment evidence](../deployments/sepolia.json), and [submission package](SUBMISSION.md).
 
-1. Open the hosted app in a browser with an Ethereum wallet. Use test ETH only. Connect owner and switch to Sepolia.
-2. Select distinct owner, broadcaster, and recovery wallets. Set the reviewer to a wallet independent of owner and broadcaster; reviewer may equal recovery. Each sender needs faucet test ETH. Verified submissions use EIP-5792 atomic batches; MetaMask smart-account mode may remain enabled. Never import the local test mnemonic.
-3. Mint a BasicAccount through the official factory using Testnet setup. Save the mint hash and clone address. Existing current-factory clones can be imported.
-4. Deploy DemoUSD, then deploy InvoicePayments with the governed account and independent reviewer. Record addresses and deployment receipts. Constructor limits: 250 / 1,500 / 2,500 igUSD. Test token uses six decimals and has no monetary value.
-5. Fund InvoicePayments with test tokens from the deployer's DemoUSD supply. This app never asks for ERC20 unlimited approvals.
-6. As owner, deploy the execution verifier and sign verifier setup. Choose the broadcaster and submit the two-call atomic batch to grant the checker read access with zero execution permissions. Confirm inner COMPLETED. Then, as owner, sign guard configuration. Click **Choose broadcaster account**, select the authorized broadcaster, then submit. If it is missing, use **Choose accounts in MetaMask** to authorize it. Use **Switch account** to select owner for role signing, then choose broadcaster for submission. Pending signatures remain in this tab through refreshes until expiry; **Disconnect wallet** is available in the account chooser. Confirm both inner COMPLETED records.
-7. As reviewer, approve a test vendor address. Resolve a real vendor or agent ENSv2 name on Sepolia and verify that the address matches the approved vendor. Register a name and publish useful description/service records via ENS if needed. No prefilled sandbox address is a real approved vendor.
-8. Import a new invoice for that vendor. Verify on-chain, sign as owner, and submit as broadcaster. Check actual InvoicePaid and ERC20 Transfer events, token balance movement, and the Bloxchain inner status.
-9. For an over-250 invoice, show rejection before human approval. Approve the exact invoice as reviewer, then sign and submit it separately. Changing amount or recipient invalidates that approval.
-10. For on-chain rejection evidence, submit a signed payment to an unapproved recipient using a dedicated Sepolia script derived from the integration test. The UI intentionally rejects the obvious invalid proposal before asking for a wallet signature. Verify FAILED inner status and VendorNotApproved revert bytes. Do not equate UI refusal with an on-chain rejection.
-11. Put explorer URLs and transaction IDs into a deployment record in the public repository. Complete sponsor feedback forms. Record a human-narrated 2–4 minute demo at 720p or higher.
+## Completed
 
-Public repository access remains unverified. ENSv2 registration and live name resolution are recorded. Public deployment, configuration, vendor approval and first-payment receipts are recorded. Remaining checklist items must be observed before claiming completion.
+- Official BasicAccount, DemoUSD, InvoicePayments and bound ExecutionVerifier deployed.
+- Verifier read access configured with zero execution permissions.
+- Exact payInvoice target guard and distinct owner-sign/broadcaster-submit grants configured.
+- Reviewer approved the demo recipient; 100 igUSD paid under the automatic limit.
+- Reviewer separately approved the exact 840 igUSD invoice; payment completed and approval was consumed.
+- ENSv2 name registered, resolving to the approved recipient, and shown in the app.
+- Live read-only calls reject unknown recipients, unapproved large invoices and duplicate IDs. These are deployed-contract simulations, not mined rejection transactions.
+- Public source, reproducible tests, deployment records, scope disclosure and human demo script prepared.
+
+## Remaining
+
+1. Record a 2–4 minute human-narrated demo showing permitted execution and deployed-contract rejections. The current rejection proof uses read-only calls; there is no mined malicious-recipient rejection receipt. Show that distinction explicitly. If a mined rejection is requested, a wallet-authorized attempt is still needed; do not re-label old out-of-gas configuration failures as policy denials.
+2. Submit the [Bloxchain Builder Feedback Form](https://forms.gle/DKkTisEkeEeh7nay7) with public repository and root FEEDBACK.md links, then record actual completion in the submission.
+3. Review and submit the ETHGlobal entry with source, public app, proof page, AI disclosure, and the human-narrated video.
+
+ENS prize readiness additionally depends on demonstrating meaningful agent identity/discoverability. The present integration is a real vendor lookup and invoice destination; agent metadata and a hosted AI runtime are not configured. Uniswap remains quote-only and is not a completed prize target.
+
+## Reproduce without a wallet
+
+```sh
+npm ci
+npm run verify:sepolia
+```
+
+This checks the current Sepolia deployment through public RPC without any signing key. It verifies both successful payment receipts, exact Transfer/InvoicePaid events, reviewer approval consumption, ENS resolution, mandate bindings/limits, and exact error names from three read-only policy-rejection calls. A network failure is a failure to verify, never evidence of a rejected payment.
+
+## Set up a separate treasury
+
+Use the app’s Testnet setup with an owner, broadcaster and recovery wallet. Set the reviewer independently from owner and broadcaster (it may be recovery). Fund transaction senders with faucet Sepolia ETH. Mint the official account, deploy/fund the demo token and mandate, deploy the verifier, then sign each configuration as owner and submit it as broadcaster. Approve recipients and larger invoices as reviewer. EIP-5792 atomic wallet batches are required; separate-send fallback is disabled. Local test mnemonics must never be imported into public-network wallets.

@@ -22,6 +22,10 @@ The optional server-side draft extractor uses this system instruction (source: `
 
 User content is only invoice text, with a strict structured-output schema. Returned fields must pass deterministic validation and human review. No LLM output grants an approval or submits a transaction.
 
-## Human work still needed for a valid entry
+## Observed human contributions
 
-The participant must review and understand the code and policy model, test the public deployment, make and document meaningful implementation/product contributions, control the wallets, complete sponsor forms, and narrate the demo. Record the actual human changes and validation here before submission. An AI-generated repository alone is not evidence of meaningful participant contribution.
+Hasan chose the event and invoice-treasury direction, requested a public deployment, funded and controlled the distinct demo wallets, tested the product in MetaMask, and supplied exact screenshots and errors that drove fixes to account selection, fee handling, inner-receipt verification, atomic execution and pending-request navigation. Hasan approved the configuration, vendor authorization, exact 840 igUSD invoice and both successful payments. Hasan registered `invoiceguard-hasan.eth` and verified the resolved recipient in the app. These are product direction, hands-on validation and wallet operations; we do not claim Hasan manually authored the AI-assisted implementation.
+
+## Remaining participant work
+
+Review and understand the code and authority model, complete sponsor forms, narrate the demo in your own voice, and submit the entry. Add any further manual implementation contributions only if they actually occur. The disclosure should remain attached to the public source; it does not assert that AI assistance automatically satisfies event eligibility.
