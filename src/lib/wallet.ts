@@ -1,4 +1,4 @@
-import {createPublicClient,createWalletClient,custom,http,isAddress,parseUnits,decodeEventLog,type Address,type EIP1193Provider,type Hex,type Abi} from 'viem';
+import {createPublicClient,http,isAddress,parseUnits,decodeEventLog,type Address,type EIP1193Provider,type Hex,type Abi} from 'viem';
 import {sepolia} from 'viem/chains';
 import {normalize} from 'viem/ens';
 import {getOfficialAddress} from '@bloxchain/sdk';
@@ -7,20 +7,16 @@ import mandate from '../contracts/InvoicePayments.json';
 import token from '../contracts/DemoUSD.json';
 import {networkFees} from './fees';
 import {injectedSession} from './injectedWallet';
+import {selectedWalletAccount,walletWasDisconnected} from './walletAccounts';
 declare global {interface Window {ethereum?:EIP1193Provider & {on?:(event:string,handler:(value:unknown)=>void)=>void;removeListener?:(event:string,handler:(value:unknown)=>void)=>void}}}
 export type LiveConfig={account:string;mandate:string;token:string;broadcaster:string;recovery:string;reviewer:string};
 export const emptyConfig:LiveConfig={account:'',mandate:'',token:'',broadcaster:'',recovery:'',reviewer:''};
 export const ensureAddress=(value:string,label:string):Address=>{if(!isAddress(value))throw new Error(`Enter a valid ${label} address.`);return value};
-export async function connectWallet(){
- if(!window.ethereum)throw new Error('Install an Ethereum wallet extension, then open this app in that browser.');
- const wallet=createWalletClient({chain:sepolia,transport:custom(window.ethereum)});
- const [address]=await wallet.requestAddresses();if(!address)throw new Error('No wallet account selected.');
- return address;
-}
 export async function switchSepolia(){if(!window.ethereum)throw new Error('Connect an Ethereum wallet first.');await window.ethereum.request({method:'wallet_switchEthereumChain',params:[{chainId:'0xaa36a7'}]})}
 export async function session(){
  if(!window.ethereum)throw new Error('Connect an Ethereum wallet first.');
- return injectedSession(window.ethereum,sepolia);
+ if(walletWasDisconnected()||!selectedWalletAccount())throw new Error('Choose a wallet account first.');
+ return injectedSession(window.ethereum,sepolia,selectedWalletAccount());
 }
 export async function context(config:LiveConfig):Promise<BloxContext>{
  const {client,wallet}=await session();const account=ensureAddress(config.account,'governed account');

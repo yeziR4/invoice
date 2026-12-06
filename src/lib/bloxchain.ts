@@ -20,7 +20,7 @@ const catalog=official as unknown as Parameters<typeof resolveOfficialNetwork>[0
 export const SEPOLIA_CATALOG=resolveOfficialNetwork(catalog,11155111);
 assertNetworkIsOfficial(SEPOLIA_CATALOG);
 export const officialMint=getOfficialBasicMint(SEPOLIA_CATALOG);
-export type SignedOperation={kind:'guard'|'roles'|'payment';signed:Awaited<ReturnType<MetaTransactionSigner['signMetaTransactionWithWallet']>>;account:Address;target:Address;chainId:number};
+export type SignedOperation={kind:'guard'|'roles'|'payment';signed:Awaited<ReturnType<MetaTransactionSigner['signMetaTransactionWithWallet']>>;account:Address;target:Address;chainId:number;owner:Address;broadcaster:Address;expiresAt:number};
 export type BloxContext={client:PublicClient;wallet:WalletClient;chain:Chain;account:Address;owner:Address;broadcaster:Address;guardDefinitions:Address;roleDefinitions:Address};
 export async function mintGovernedAccount(client:PublicClient,wallet:WalletClient,chain:Chain,owner:Address,broadcaster:Address,recovery:Address,onFeeQuote?:(maximumFee:bigint)=>void){
   if(new Set([owner,broadcaster,recovery].map(a=>a.toLowerCase())).size!==3) throw new Error('Use three distinct owner, broadcaster, and recovery wallets.');
@@ -48,13 +48,14 @@ export async function inspectAccount(client:PublicClient,wallet:WalletClient,cha
   return {owner,broadcaster,timeLock};
 }
 async function sign(ctx:BloxContext,kind:SignedOperation['kind'],handler:Hex,selector:Hex,operation:Hex,params:Hex,target:Address,gasLimit:bigint){
-  const [signer]=await ctx.wallet.getAddresses();
+  const signer=ctx.wallet.account?.address??(await ctx.wallet.getAddresses())[0];
+  if(!signer)throw new Error('Choose the owner account first.');
   if(signer.toLowerCase()!==ctx.owner.toLowerCase())throw new Error('Connect the governed account owner to sign this operation.');
   const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
   const meta=await guard.createMetaTxParams(ctx.account,handler,TxAction.SIGN_META_REQUEST_AND_APPROVE,3600n,0n,signer);
   const unsigned=await guard.generateUnsignedMetaTransactionForNew(signer,target,0n,gasLimit,operation,selector,params,meta);
   const signed=await new MetaTransactionSigner(ctx.client,ctx.wallet,ctx.account,ctx.chain).signMetaTransactionWithWallet(unsigned);
-  return {kind,signed,account:ctx.account,target,chainId:ctx.chain.id} satisfies SignedOperation;
+  return {kind,signed,account:ctx.account,target,chainId:ctx.chain.id,owner:ctx.owner,broadcaster:ctx.broadcaster,expiresAt:Number(signed.params.deadline)*1000} satisfies SignedOperation;
 }
 export async function signGuardConfiguration(ctx:BloxContext,target:Address){
   const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
@@ -85,7 +86,9 @@ export function signPayment(ctx:BloxContext,target:Address,id:Hex,vendor:Address
   return sign(ctx,'payment',GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,PAY_SELECTOR,PAY_OPERATION,`0x${data.slice(10)}` as Hex,target,500_000n);
 }
 export async function submitSignedOperation(ctx:BloxContext,operation:SignedOperation){
-  const [sender]=await ctx.wallet.getAddresses();
+  const sender=ctx.wallet.account?.address??(await ctx.wallet.getAddresses())[0];
+  if(!sender)throw new Error('Choose the broadcaster account first.');
+  if(operation.expiresAt<=Date.now())throw new Error('This signature expired. Discard it and sign again as owner.');
   if(sender.toLowerCase()!==ctx.broadcaster.toLowerCase())throw new Error('Switch to the independent broadcaster wallet to submit.');
   if(operation.chainId!==ctx.chain.id||operation.account.toLowerCase()!==ctx.account.toLowerCase())throw new Error('Signed operation belongs to another account or chain.');
   const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);

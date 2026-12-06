@@ -19,7 +19,7 @@ const wallets=accounts.map(account=>createWalletClient({chain,transport:http(),a
 let node:ChildProcess, vault:Address, asset:Address, governed:Address,ctx:BloxContext;
 const typedSigningRequests:{address:string;payload:string}[]=[];
 function browserProvider(address:Address):EIP1193Provider{return {request:async({method,params}:any)=>{
- if(method==='eth_accounts')return [address];
+ if(method==='eth_accounts')return accounts.map(a=>a.address);
  if(method==='eth_signTypedData_v4'){assert.equal(params[0].toLowerCase(),address.toLowerCase());typedSigningRequests.push({address:params[0],payload:params[1]});}
  return client.request({method,params} as any);
 }} as EIP1193Provider;}
@@ -49,8 +49,8 @@ before(async()=>{
  await write(0,asset,token.abi,'transfer',[vault,usd(10000)]);
  await write(2,vault,mandate.abi,'setVendor',[accounts[3].address,true]);
  ctx={client,wallet:wallets[0],chain,account:governed,owner:accounts[0].address,broadcaster:accounts[1].address,guardDefinitions:libraries.GuardControllerDefinitions,roleDefinitions:libraries.RuntimeRBACDefinitions};
- const browserOwner=await injectedSession(browserProvider(accounts[0].address),chain);
- const browserBroadcaster=await injectedSession(browserProvider(accounts[1].address),chain);
+ const browserOwner=await injectedSession(browserProvider(accounts[0].address),chain,accounts[0].address);
+ const browserBroadcaster=await injectedSession(browserProvider(accounts[1].address),chain,accounts[1].address);
  const guard=await signGuardConfiguration({...ctx,wallet:browserOwner.wallet},vault);assert.ok(guard);await submitSignedOperation({...ctx,wallet:browserBroadcaster.wallet},guard);
  const roles=await signRoleConfiguration({...ctx,wallet:browserOwner.wallet});assert.ok(roles);await submitSignedOperation({...ctx,wallet:browserBroadcaster.wallet},roles);
 }, {timeout:120_000});

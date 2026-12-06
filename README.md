@@ -9,6 +9,7 @@ InvoiceGuard reviews invoice proposals, lets an independent human approve sensit
 - Functional dashboard: invoice import, queue filters/search, policy review, explicit sandbox approvals and payments, persistent browser workspace, audit export.
 - Real Bloxchain integration tested on a local Osaka EVM using the unmodified published EngineBlox, definition libraries, BasicAccount and BasicFactory artifacts.
 - Browser wallet setup for Sepolia: mint official BasicAccount, deploy a freely mintable test token and mandate, fund it, register guarded function and role grants, approve vendors, sign as owner, submit as independent broadcaster, verify inner completion and `InvoicePaid` event.
+- In-app wallet account chooser and permission management: authorize multiple MetaMask accounts, select the sender explicitly, or disconnect. Broadcaster selection is offered beside signed requests. Pending signatures are stored only for the current tab until expiry, including through refreshes.
 - ENSv2 address and text-record reads through viem's Sepolia Universal Resolver. No sample name is presented as a resolved identity.
 - Optional AI extraction: a server-side OpenAI call creates an untrusted draft. It never approves or executes a payment. Without a key, structured rule-based import works and AI is visibly disabled.
 - Optional Uniswap mainnet WETH→USDC quote integration. **Quote only**: no swap, cross-chain bridge, or payment funding from the quote is implemented. Uniswap prize qualification should not be claimed as complete.
@@ -49,7 +50,7 @@ npm run build
 
 `npm test` compiles InvoicePayments with solc 0.8.35, starts a local Anvil Osaka node on 18545, deploys and links real Bloxchain artifacts, mints and configures a BasicAccount, and exercises payments and denials. Test wallets use the public Anvil mnemonic and exist only in the test file. Never fund them on a public network.
 
-Tests cover successful token movement, inner failure in a successful outer receipt, exact approval amount, duplicate IDs, budgets, authorization, pause/resume, approval revocation, configuration convergence, hostile invoice instructions, input validation, and API credential boundaries.
+Tests cover explicit account selection when the owner and broadcaster are both authorized, wallet permission requests and revocation, pending-signature persistence/expiry, successful token movement, inner failure in a successful outer receipt, exact approval amount, duplicate IDs, budgets, authorization, pause/resume, approval revocation, configuration convergence, hostile invoice instructions, input validation, and API credential boundaries.
 
 Browser UI QA is not yet verified in this execution environment; do not describe build/test success as browser acceptance.
 
