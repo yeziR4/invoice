@@ -50,6 +50,8 @@ npm run build
 
 `npm test` compiles InvoicePayments with solc 0.8.35, starts a local Anvil Osaka node on 18545, deploys and links real Bloxchain artifacts, mints and configures a BasicAccount, and exercises payments and denials. Test wallets use the public Anvil mnemonic and exist only in the test file. Never fund them on a public network.
 
+Broadcaster submissions currently require a standard account with no deployed or EIP-7702 delegated code. MetaMask smart-account batching can replace the requested gas envelope and is blocked before submission. Signatures already consumed on-chain are also blocked and must be replaced.
+
 Signed submissions estimate the full outer call on the deployed account, add execution headroom, and simulate with that exact send limit before requesting a wallet transaction. See [the gas regression](docs/GAS-REGRESSION.md) for the live Sepolia verification.
 
 Tests cover gas estimation and preflight failures, explicit account selection when the owner and broadcaster are both authorized, wallet permission requests and revocation, pending-signature persistence/expiry, successful token movement, inner failure in a successful outer receipt, exact approval amount, duplicate IDs, budgets, authorization, pause/resume, approval revocation, configuration convergence, hostile invoice instructions, input validation, and API credential boundaries.

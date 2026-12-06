@@ -24,6 +24,12 @@ assertNetworkIsOfficial(SEPOLIA_CATALOG);
 export const officialMint=getOfficialBasicMint(SEPOLIA_CATALOG);
 export type SignedOperation={kind:'guard'|'roles'|'payment';signed:Awaited<ReturnType<MetaTransactionSigner['signMetaTransactionWithWallet']>>;account:Address;target:Address;chainId:number;owner:Address;broadcaster:Address;expiresAt:number};
 export type BloxContext={client:PublicClient;wallet:WalletClient;chain:Chain;account:Address;owner:Address;broadcaster:Address;guardDefinitions:Address;roleDefinitions:Address};
+export class SignatureConsumedError extends Error{constructor(){super('This signature has already been used on-chain, including by a failed inner operation. Discard it and sign a fresh request as owner.');this.name='SignatureConsumedError'}}
+export class BroadcasterAccountError extends Error{constructor(){super('Use standard-account mode for the broadcaster. In MetaMask: account menu → Account details → Smart account → turn off Sepolia, then confirm. Smart-account batching can replace the required gas limit. No transaction was requested.');this.name='BroadcasterAccountError'}}
+export async function assertDirectBroadcaster(ctx:BloxContext,sender:Address){
+  const code=await ctx.client.getCode({address:sender});
+  if(code&&code!=='0x')throw new BroadcasterAccountError();
+}
 export async function mintGovernedAccount(client:PublicClient,wallet:WalletClient,chain:Chain,owner:Address,broadcaster:Address,recovery:Address,onFeeQuote?:(maximumFee:bigint)=>void){
   if(new Set([owner,broadcaster,recovery].map(a=>a.toLowerCase())).size!==3) throw new Error('Use three distinct owner, broadcaster, and recovery wallets.');
   const network=resolveOfficialNetwork(catalog,chain.id); assertNetworkIsOfficial(network);
@@ -108,6 +114,12 @@ export async function submitSignedOperation(ctx:BloxContext,operation:SignedOper
   if(sender.toLowerCase()!==ctx.broadcaster.toLowerCase())throw new Error('Switch to the independent broadcaster wallet to submit.');
   if(operation.chainId!==ctx.chain.id||operation.account.toLowerCase()!==ctx.account.toLowerCase())throw new Error('Signed operation belongs to another account or chain.');
   const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
+  const nonce=await guard.getSignerNonce(operation.signed.params.signer);
+  if(nonce!==operation.signed.params.nonce)throw new SignatureConsumedError();
+  // The current UI sends direct JSON-RPC wallet transactions. MetaMask's EIP-7702
+  // batching can replace the explicit gas envelope, allowing a caught inner OOG to
+  // look successful. Block that unsupported sender path before asking for a send.
+  await assertDirectBroadcaster(ctx,sender);
   const gas=await estimateSignedOperationGas(ctx,operation,sender);
   const fees=await affordableFees(ctx.client,sender,gas);
   const options={from:sender,gas,gasPrice:fees.maxFeePerGas};

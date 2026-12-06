@@ -64,6 +64,15 @@
       "gasLimit": "4000000",
       "gasUsed": "3877439",
       "cause": "Out of gas in EngineBlox delegatecall; guard configuration was not applied."
+    },
+    {
+      "transactionHash": "0x0358eb378ff6b6d2ed432ffde36739d0196e166e3f94eac166557e1e1d7a115d",
+      "outerStatus": "success",
+      "innerStatus": "FAILED",
+      "gasLimit": "5946647",
+      "gasUsed": "5172505",
+      "cause": "MetaMask EIP-7702 redeemDelegations batching replaced the requested direct send envelope. The inner guard self-call ran out of gas. Signer nonce 0 was consumed.",
+      "requiresFreshOwnerSignature": true
     }
   ],
   "guardGasFixVerification": {
@@ -73,6 +82,7 @@
     "simulatedGasUsed": "5645203",
     "simulatedOuterStatus": "success",
     "simulatedInnerStatus": "COMPLETED",
-    "publicGuardConfigurationStillPending": true
+    "publicGuardConfigurationStillPending": true,
+    "limitation": "Live direct-call simulation completes, but MetaMask smart-account batching replaced the app gas envelope and failed internally. The app now requires a standard broadcaster account and rejects consumed signatures before wallet submission."
   }
 }

@@ -3,7 +3,7 @@
 Status: BasicAccount, DemoUSD and InvoicePayments deployments plus 10,000 igUSD funding are complete on Ethereum Sepolia; permission configuration, payment evidence and ENS identity remain pending. Verified account: `0x77186c3B66D2F328A081719756EB55b0329C19CC`. Mint transaction, actual fee, roles, timelock and factory lineage are recorded in `deployments/sepolia.json`. Local integration tests do not establish a public-chain payment.
 
 1. Open the hosted app in a browser with an Ethereum wallet. Use test ETH only. Connect owner and switch to Sepolia.
-2. Select distinct owner, broadcaster, and recovery wallets. Set the reviewer to a wallet independent of owner and broadcaster; reviewer may equal recovery. Each sender needs faucet test ETH. Never import the local test mnemonic.
+2. Select distinct owner, broadcaster, and recovery wallets. Set the reviewer to a wallet independent of owner and broadcaster; reviewer may equal recovery. Each sender needs faucet test ETH. For broadcaster submissions, turn off MetaMask smart-account mode on Sepolia under Account details → Smart account. The app currently supports direct broadcaster transactions and blocks delegated-code accounts. Never import the local test mnemonic.
 3. Mint a BasicAccount through the official factory using Testnet setup. Save the mint hash and clone address. Existing current-factory clones can be imported.
 4. Deploy DemoUSD, then deploy InvoicePayments with the governed account and independent reviewer. Record addresses and deployment receipts. Constructor limits: 250 / 1,500 / 2,500 igUSD. Test token uses six decimals and has no monetary value.
 5. Fund InvoicePayments with test tokens from the deployer's DemoUSD supply. This app never asks for ERC20 unlimited approvals.
