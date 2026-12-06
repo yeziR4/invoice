@@ -60,7 +60,7 @@
   "permittedPayment": null,
   "rejectedPayment": null,
   "ensIdentity": null,
-  "note": "Official BasicAccount, DemoUSD, funded InvoicePayments, and bound read-only ExecutionVerifier are deployed on Sepolia. Verifier reader-role setup, guard configuration and payment-role grants completed inside atomic MetaMask batches. payInvoice schema and exact mandate target verified. Owner holds only SIGN_META_REQUEST_AND_APPROVE (bitmap 8) and broadcaster only EXECUTE_META_REQUEST_AND_APPROVE (bitmap 64) for payInvoice. Vendor approval, public payment evidence and ENS identity are pending.",
+  "note": "BasicAccount, funded InvoicePayments, read-only verifier, guard configuration and owner/broadcaster payment grants are confirmed on Sepolia. Reviewer approved the owner wallet as the first demo vendor. Mandate holds 10,000 igUSD. Public payment evidence and ENS identity are pending.",
   "tokenDeployment": {
     "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
     "blockNumber": 12276735,
@@ -152,5 +152,17 @@
     "transactionHash": "0xb26cfab95fab15ffb1640a84774a920feddb6b2fdf85bc8e5d13802d64591c47",
     "status": "success",
     "blockNumber": 12281723
+  },
+  "vendorApproval": {
+    "transactionHash": "0x617261ba33b014aac8fa84be3ff4b2a6565280052b280cc4b19a20f27748fb40",
+    "blockNumber": 12281913,
+    "vendor": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+    "approved": true
+  },
+  "demoInvoice": {
+    "id": "IG-DEMO-001",
+    "recipient": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+    "amountIGUSD": "100",
+    "status": "prepared-not-paid"
   }
 }
