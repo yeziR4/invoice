@@ -23,7 +23,7 @@
   "permittedPayment": null,
   "rejectedPayment": null,
   "ensIdentity": null,
-  "note": "Official account mint, factory lineage, roles and timelock verified. Test token and InvoicePayments deployed on Ethereum Sepolia; mandate holds 10,000 igUSD. Guard/role configuration, allowed/rejected payments and ENS identity are still pending.",
+  "note": "Official BasicAccount, DemoUSD, funded InvoicePayments, and bound ExecutionVerifier are deployed on Sepolia. Verifier reader-role bootstrap completed inside an atomic MetaMask batch; exact runtime bytecode/account binding and zero execution permissions verified. Guard schema/target configuration and owner/broadcaster payment grants remain absent. Public payment evidence and ENS identity are pending.",
   "tokenDeployment": {
     "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
     "blockNumber": 12276735,
@@ -95,6 +95,25 @@
     "limitation": "Live direct-call simulation completes, but MetaMask smart-account batching replaced the app gas envelope and failed internally. The app now requires a standard broadcaster account and rejects consumed signatures before wallet submission.",
     "latestMitigation": "UI submissions require atomic operation-plus-exact-completion-check batches through a bound read-only verifier. Public verifier deployment and bootstrap are pending."
   },
-  "executionVerifier": null,
-  "verifierReadAccess": null
+  "executionVerifier": "0x3446E1C69d27b0426906cf79bB8d8dA3Fb4d8db0",
+  "verifierReadAccess": {
+    "transactionHash": "0x4f459484847d94b6c5e958f7cf655bc19fbf5764f75fe140e243771c32aca85c",
+    "status": "success",
+    "blockNumber": 12281732,
+    "innerStatuses": [
+      "COMPLETED"
+    ],
+    "members": [
+      "0x3446E1C69d27b0426906cf79bB8d8dA3Fb4d8db0"
+    ],
+    "executionPermissions": 0,
+    "gasUsed": "4423645",
+    "networkFeeETH": 0.006640647813900895,
+    "bytecodeAndAccountBindingVerified": true
+  },
+  "verifierDeployment": {
+    "transactionHash": "0xb26cfab95fab15ffb1640a84774a920feddb6b2fdf85bc8e5d13802d64591c47",
+    "status": "success",
+    "blockNumber": 12281723
+  }
 }
