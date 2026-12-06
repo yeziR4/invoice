@@ -7,7 +7,9 @@ import { BasicFactory, SecureOwnable, GuardController, RuntimeRBAC, MetaTransact
   encodeRemoveFunctionFromRole, resolveHandlerForSelectors, resolveOfficialNetwork,
   assertNetworkIsOfficial, getOfficialBasicMint, basicFactorySendGasLimit, assertOwnedAccount,
   assertInnerSuccess, readInnerOutcomes,
+  MAX_TX_GAS, assertUnderMaxTxGas,
 } from '@bloxchain/sdk';
+import {basicAccountAbi} from '@bloxchain/sdk/abi/BasicAccount';
 import official from '@bloxchain/contracts/official-deployed-addresses.json';
 import {encodeFunctionData, toFunctionSelector, keccak256, toBytes, type Address, type Hex, type Chain, type PublicClient, type WalletClient} from 'viem';
 import mandate from '../contracts/InvoicePayments.json';
@@ -85,6 +87,20 @@ export function signPayment(ctx:BloxContext,target:Address,id:Hex,vendor:Address
   const data=encodeFunctionData({abi:mandate.abi,functionName:'payInvoice',args:[id,vendor,amount]});
   return sign(ctx,'payment',GC.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,PAY_SELECTOR,PAY_OPERATION,`0x${data.slice(10)}` as Hex,target,500_000n);
 }
+export async function estimateSignedOperationGas(ctx:BloxContext,operation:SignedOperation,sender:Address){
+  const functionName=operation.kind==='guard'?'guardConfigBatchRequestAndApprove':operation.kind==='roles'?'roleConfigBatchRequestAndApprove':'requestAndApproveExecution';
+  // Price the complete outer call on this deployed account, not just the signed inner
+  // execution gas. Official Sepolia clones have different costs from local templates.
+  const estimate=await ctx.client.estimateContractGas({account:sender,address:ctx.account,abi:basicAccountAbi,functionName,args:[operation.signed]});
+  if(estimate<=0n)throw new Error('Could not estimate the signed operation. No transaction was requested.');
+  const padded=(estimate*125n+99n)/100n+50_000n;
+  const cap=ctx.chain.id===11155111?BigInt(SEPOLIA_CATALOG.gas?.BasicFactory?.maxTxGas??MAX_TX_GAS):MAX_TX_GAS;
+  assertUnderMaxTxGas(padded,'Signed operation with execution headroom',cap);
+  // Simulate again with the exact send limit; an unbounded eth_call can succeed even
+  // when a lower explicit transaction limit would fail in the wallet or on-chain.
+  await ctx.client.simulateContract({account:sender,address:ctx.account,abi:basicAccountAbi,functionName,args:[operation.signed],gas:padded});
+  return padded;
+}
 export async function submitSignedOperation(ctx:BloxContext,operation:SignedOperation){
   const sender=ctx.wallet.account?.address??(await ctx.wallet.getAddresses())[0];
   if(!sender)throw new Error('Choose the broadcaster account first.');
@@ -92,7 +108,7 @@ export async function submitSignedOperation(ctx:BloxContext,operation:SignedOper
   if(sender.toLowerCase()!==ctx.broadcaster.toLowerCase())throw new Error('Switch to the independent broadcaster wallet to submit.');
   if(operation.chainId!==ctx.chain.id||operation.account.toLowerCase()!==ctx.account.toLowerCase())throw new Error('Signed operation belongs to another account or chain.');
   const guard=new GuardController(ctx.client,ctx.wallet,ctx.account,ctx.chain);
-  const gas=operation.kind==='payment'?1_000_000n:4_000_000n;
+  const gas=await estimateSignedOperationGas(ctx,operation,sender);
   const fees=await affordableFees(ctx.client,sender,gas);
   const options={from:sender,gas,gasPrice:fees.maxFeePerGas};
   const result=operation.kind==='guard'?await guard.guardConfigBatchRequestAndApprove(operation.signed,options):operation.kind==='roles'?await new RuntimeRBAC(ctx.client,ctx.wallet,ctx.account,ctx.chain).roleConfigBatchRequestAndApprove(operation.signed,options):await guard.requestAndApproveExecution(operation.signed,options);

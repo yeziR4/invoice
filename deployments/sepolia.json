@@ -49,5 +49,30 @@
     "status": "success",
     "amountIGUSD": "10000",
     "balanceVerifiedAtBlock": 12276749
+  },
+  "guardConfigurationAttempts": [
+    {
+      "transactionHash": "0x01770ea374dd5f3b2c4266a134f1d1d15efe297f5ae0a4dac7d5a19b23b7c2f8",
+      "status": "reverted",
+      "gasLimit": "4000000",
+      "gasUsed": "3877439",
+      "cause": "Out of gas in EngineBlox delegatecall; guard configuration was not applied."
+    },
+    {
+      "transactionHash": "0x74f5097dd8a59ffbc7236eb8e530cd791354f3b796b05860a5e09c9b764e0836",
+      "status": "reverted",
+      "gasLimit": "4000000",
+      "gasUsed": "3877439",
+      "cause": "Out of gas in EngineBlox delegatecall; guard configuration was not applied."
+    }
+  ],
+  "guardGasFixVerification": {
+    "verification": "Read-only live Sepolia eth_estimateGas, eth_call and eth_simulateV1; no transaction broadcast.",
+    "estimatedGas": "5706412",
+    "newSendLimit": "7183015",
+    "simulatedGasUsed": "5645203",
+    "simulatedOuterStatus": "success",
+    "simulatedInnerStatus": "COMPLETED",
+    "publicGuardConfigurationStillPending": true
   }
 }

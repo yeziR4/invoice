@@ -26,3 +26,7 @@ The Bloxchain Builder Feedback Form has **not** been submitted. Submit https://f
 - Quote requests are read-only Ethereum mainnet WETH→USDC; no swap execution or connection to Sepolia token funding exists yet.
 - No live API key was configured, so no claims are made about tested Uniswap quotes or successful routing.
 - The Uniswap Developer Feedback Form has **not** been submitted. Complete https://developers.uniswap.org/hackathon-feedback with a public repository and this file when the integration is verified.
+
+## Live guard execution gas
+
+The published official Sepolia BasicAccount needed an estimated 5,706,412 gas for the two-action guard batch, versus much lower cost on an Osaka local fork. Our initial 4M outer cap reverted twice in the EngineBlox delegatecall. We now estimate the exact full signed call and simulate using the exact send envelope; at 7,183,015 gas, live `eth_simulateV1` reported inner COMPLETED and 5,645,203 gas used. This was read-only verification, not a successful public configuration transaction. Keeping the official network gas overlays and current gas-schedule differences prominent would help builders avoid testing only local template costs.
