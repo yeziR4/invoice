@@ -86,8 +86,36 @@
     "networkFeeETH": "0.002978586494511445"
   },
   "rejectedPayment": null,
-  "ensIdentity": null,
-  "note": "Both public Sepolia payment paths are verified: IG-DEMO-001 paid 100 igUSD under the 250 automatic limit, and IG-DEMO-002 paid 840 igUSD after exact independent-reviewer approval. Both have inner COMPLETED, InvoicePaid and token Transfer evidence. The exact 840 approval was consumed. Mandate balance is 9,060 igUSD. Live read-only simulations reject unknown vendors, unapproved larger invoices, wrong approved amounts and replayed invoices. These rejection simulations are not mined transactions. ENS identity, mined rejection evidence if required, public repository access and submission material remain pending.",
+  "ensIdentity": {
+    "name": "invoiceguard-hasan.eth",
+    "available": false,
+    "address": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+    "resolver": "0xaEf999583453C0088dbC39Bc20f60baBf3d3B227",
+    "description": null,
+    "url": null,
+    "checkedAtBlock": 12282722,
+    "chainId": 11155111,
+    "registration": {
+      "transactionHash": "0x30f328fc933d9dfff687ad1b8467cf8dd0e0d76a2ce7ae08e991fbf1521daed4",
+      "blockNumber": 12282718,
+      "status": "success",
+      "registrar": "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
+      "tokenId": "102230823359213926569378978258198199694348495145641495026459745202092283789312",
+      "referrer": "0x454e53204c616273204170700000000000000000000000000000000000000000",
+      "label": "invoiceguard-hasan",
+      "owner": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+      "subregistry": "0x0000000000000000000000000000000000000000",
+      "resolver": "0xaEf999583453C0088dbC39Bc20f60baBf3d3B227",
+      "duration": "31557600",
+      "paymentToken": "0x240b0316Df57887DBBE58b586508b19e633a14aa",
+      "base": "8005501",
+      "premium": "0",
+      "currentNameOwner": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb"
+    },
+    "invoiceGuardResolverVerified": true,
+    "approvedPaymentRecipientMatches": true
+  },
+  "note": "Both public Sepolia payment paths are verified: 100 igUSD under the automatic limit, and 840 igUSD after exact independent-reviewer approval. Both have inner COMPLETED, InvoicePaid and ERC20 Transfer evidence; mandate balance is 9,060 igUSD. ENSv2 name invoiceguard-hasan.eth is registered to the owner and resolves through the canonical Sepolia Universal Resolver to the already-approved payment recipient; InvoiceGuard\u2019s resolver function is verified live. Rejection simulations are read-only, not mined transactions. Profile metadata, public repository access, sponsor feedback forms and final submission material remain pending.",
   "tokenDeployment": {
     "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
     "blockNumber": 12276735,
@@ -271,6 +299,6 @@
     "balanceMockUSDC": "100",
     "candidateName": "invoiceguard-hasan.eth",
     "nameWasAvailableAtCheck": true,
-    "registrationConfirmed": false
+    "registrationConfirmed": true
   }
 }
