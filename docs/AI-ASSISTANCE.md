@@ -29,3 +29,8 @@ Hasan chose the event and invoice-treasury direction, requested a public deploym
 ## Remaining participant work
 
 Review and understand the code and authority model, complete sponsor forms, narrate the demo in your own voice, and submit the entry. Add any further manual implementation contributions only if they actually occur. The disclosure should remain attached to the public source; it does not assert that AI assistance automatically satisfies event eligibility.
+
+
+## Submission images
+
+The submission logo (`logo.png`) and cover (`cover.png`) were generated with OpenAI image generation from instructions describing InvoiceGuard’s receipt/shield identity, dark forest and lime palette, project name and human-authority tagline. These are promotional artwork, not screenshots or evidence of execution. Four separate screenshots were captured directly from the public app: sandbox dashboard, sandbox invoice review, live Sepolia proof, and payment/rejection checks. The screenshots were not generated or edited to fabricate balances, approvals or transactions.
