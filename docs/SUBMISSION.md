@@ -56,7 +56,7 @@ Evidence:
 
 Rejections are live read-only calls to deployed contract code; no mined policy-rejection transaction is claimed. Earlier gas failures are not policy-rejection evidence. The video should show this distinction; sponsor eligibility remains the sponsor’s decision.
 
-**Builder Feedback Form: NOT SUBMITTED.** Human-narrated video is also pending. Change these statuses only after actual completion.
+**Submission status:** The participant confirmed on December 6, 2026 that the demo video was completed and the ETHGlobal entry was submitted. A public showcase/video URL has not yet been recorded here. Separate Bloxchain Builder Feedback Form completion is not yet confirmed.
 
 ## ENS explanation and limits
 
@@ -86,8 +86,9 @@ We integrated official BasicAccount governance with an invoice-specific mandate,
 - [x] Source, setup, architecture, root feedback and transaction evidence prepared
 - [x] Public GitHub repository created and prepared source pushed
 - [x] AI and observed human-contribution disclosure
-- [ ] Human-narrated demo uploaded with a working share URL
+- [x] Demo video completed (participant-confirmed)
+- [ ] Public showcase/video URL recorded here
 - [ ] Bloxchain feedback form submitted and completion recorded
-- [ ] Final ETHGlobal form reviewed and submitted
+- [x] Final ETHGlobal entry submitted (participant-confirmed, December 6, 2026)
 
 [Submission instructions](https://ethglobal.com/events/agenticmarkets/info/details) publish a December 6, 2026 deadline at 12:00 EST (18:00 Africa/Lagos), a 2–4 minute video, and up to three partner selections. Select integrations the entry can substantiate. [Prize requirements](https://ethglobal.com/events/agenticmarkets/prizes).
