@@ -114,7 +114,6 @@ Package pins: `@bloxchain/sdk` 2.0.2, `@bloxchain/contracts` 2.0.0. Official add
 - [Build specification](docs/BUILD-SPEC.md)
 - [AI assistance and prompts](docs/AI-ASSISTANCE.md)
 - [Public testnet checklist](docs/PUBLIC-TESTNET.md)
-- [Demo script](docs/DEMO-SCRIPT.md)
 - [Builder feedback](FEEDBACK.md)
 
 Application code is MIT licensed. Bloxchain dependencies remain MPL-2.0; their licenses and notices are preserved in npm packages. This prototype has not undergone an independent security audit. Use testnet assets only.

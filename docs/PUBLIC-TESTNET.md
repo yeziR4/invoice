@@ -11,7 +11,7 @@ The deployment and both payment paths are complete. See [the public proof page](
 - Reviewer separately approved the exact 840 igUSD invoice; payment completed and approval was consumed.
 - ENSv2 name registered, resolving to the approved recipient, and shown in the app.
 - Live read-only calls reject unknown recipients, unapproved large invoices and duplicate IDs. These are deployed-contract simulations, not mined rejection transactions.
-- [Public source](https://github.com/yeziR4/invoice), reproducible tests, deployment records, scope disclosure and human demo script prepared.
+- [Public source](https://github.com/yeziR4/invoice), reproducible tests, deployment records, scope disclosure prepared. Recording directions are provided separately to the participant.
 
 ## Remaining
 

@@ -6,7 +6,7 @@
 - [Wallet-free Sepolia verification](https://invoiceguard-hasan.yezirhasan.chatgpt.site/proof)
 - [Public source](https://github.com/yeziR4/invoice)
 - [Deployment record](../deployments/sepolia.json)
-- [Builder feedback](../FEEDBACK.md), [AI disclosure](AI-ASSISTANCE.md), [demo script](DEMO-SCRIPT.md)
+- [Builder feedback](../FEEDBACK.md), [AI disclosure](AI-ASSISTANCE.md)
 
 ## One-line pitch
 
