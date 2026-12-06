@@ -57,10 +57,37 @@
       }
     ]
   },
-  "permittedPayment": null,
+  "permittedPayment": {
+    "transactionHash": "0xa34664961cfd1eb2542526b32dd10141c4b7b17c94bf98c9267fd7c357399f13",
+    "blockNumber": 12281956,
+    "status": "success",
+    "innerStatuses": [
+      "COMPLETED"
+    ],
+    "invoiceId": "IG-DEMO-001",
+    "invoiceHash": "0xed135fdeb9586c3202f511e3c1007a1f1a945487cdc15274d3b4fb19eb8ccc97",
+    "recipient": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+    "amountIGUSD": "100",
+    "paymentEvent": {
+      "invoiceId": "0xed135fdeb9586c3202f511e3c1007a1f1a945487cdc15274d3b4fb19eb8ccc97",
+      "vendor": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+      "amount": "100000000",
+      "commitment": "0x2ec6bccfdcc1b58309c7c132bcf3afa89eb0ed2a8f3e0b826944399a117e4352"
+    },
+    "tokenTransfers": [
+      {
+        "from": "0xA6BfD157bF922f1fB6a0be2746ACCbE5C5A9f1f7",
+        "to": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
+        "value": "100000000"
+      }
+    ],
+    "mandateBalanceIGUSD": "9900",
+    "recipientBalanceIGUSD": "90100",
+    "networkFeeETH": "0.002978586494511445"
+  },
   "rejectedPayment": null,
   "ensIdentity": null,
-  "note": "BasicAccount, funded InvoicePayments, read-only verifier, guard configuration and owner/broadcaster payment grants are confirmed on Sepolia. Reviewer approved the owner wallet as the first demo vendor. Mandate holds 10,000 igUSD. Public payment evidence and ENS identity are pending.",
+  "note": "The first public Sepolia invoice payment is verified: IG-DEMO-001 paid 100 igUSD to the reviewer-approved owner wallet, with Bloxchain inner COMPLETED, InvoicePaid and ERC20 Transfer events, paidInvoices=true, and a 9,900 igUSD remaining mandate balance. Guard, role grants and verifier setup are confirmed. Live read-only simulations reject unknown vendors, unapproved larger invoices and replayed invoices. These rejection simulations are not mined transactions. Larger-invoice exact approval demo, mined rejection evidence (if required), ENS identity, public repository and submission material remain pending.",
   "tokenDeployment": {
     "transactionHash": "0x2ee29c81bfaa1d973123f28e4d5712dc0e69b052c78398a87305c2601aef2531",
     "blockNumber": 12276735,
@@ -163,6 +190,32 @@
     "id": "IG-DEMO-001",
     "recipient": "0x8a3574CC378c7bF623F718b9EF3bD69d441E13Cb",
     "amountIGUSD": "100",
-    "status": "prepared-not-paid"
-  }
+    "status": "paid"
+  },
+  "livePolicyChecks": [
+    {
+      "name": "unknown recipient",
+      "result": "rejected",
+      "reason": "VendorNotApproved",
+      "blockNumber": 12281964,
+      "readOnly": true,
+      "transactionBroadcast": false
+    },
+    {
+      "name": "large invoice without exact approval",
+      "result": "rejected",
+      "reason": "HumanApprovalRequired",
+      "blockNumber": 12281964,
+      "readOnly": true,
+      "transactionBroadcast": false
+    },
+    {
+      "name": "duplicate invoice",
+      "result": "rejected",
+      "reason": "InvoiceAlreadyPaid",
+      "blockNumber": 12281964,
+      "readOnly": true,
+      "transactionBroadcast": false
+    }
+  ]
 }
